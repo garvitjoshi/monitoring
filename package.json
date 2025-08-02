@@ -1,0 +1,96 @@
+{
+  "name": "@sherlock/monitoring",
+  "version": "1.0.0",
+  "description": "Enterprise-grade monitoring service for Express.js applications with real-time dashboard",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./dashboard": {
+      "import": "./dist/dashboard/index.js",
+      "require": "./dist/dashboard/index.cjs"
+    },
+    "./utils/tryCatch.js": {
+      "import": "./dist/utils/tryCatch.js",
+      "require": "./dist/utils/tryCatch.cjs"
+    },
+    "./utils/consoleCapture.js": {
+      "import": "./dist/utils/consoleCapture.js",
+      "require": "./dist/utils/consoleCapture.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "npm run build:backend",
+    "build:backend": "rollup -c rollup.config.js",
+    "build:frontend": "cd frontend/react-dashboard && npm run build",
+    "build:all": "npm run build:backend && npm run build:frontend",
+    "build:force": "npm run clean && npm run build:all",
+    "clean": "rm -rf dist && cd frontend/react-dashboard && rm -rf build node_modules && npm install --silent",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "nodemon src/index.js",
+    "dev:frontend": "cd frontend/react-dashboard && npm start",
+    "link": "npm run build && npm link",
+    "unlink": "npm unlink",
+    "prepublishOnly": "npm run build:all",
+    "test": "jest",
+    "lint": "eslint src/**/*.js",
+    "format": "prettier --write src/**/*.js"
+  },
+  "keywords": [
+    "monitoring",
+    "express",
+    "react",
+    "logging",
+    "metrics",
+    "dashboard",
+    "enterprise",
+    "real-time",
+    "performance",
+    "health-check"
+  ],
+  "author": "Sherlock Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/sherlock-monitoring.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/sherlock-monitoring/issues"
+  },
+  "homepage": "https://github.com/your-org/sherlock-monitoring#readme",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": ">=4.0.0",
+    "mongoose": "^8.16.4",
+    "redis": "^5.6.1",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.0",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^15.0.0",
+    "@rollup/plugin-terser": "^0.4.4",
+    "concurrently": "^8.2.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0",
+    "nodemon": "^3.1.10",
+    "prettier": "^3.0.0",
+    "rollup": "^4.0.0"
+  },
+  "peerDependencies": {
+    "express": ">=4.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

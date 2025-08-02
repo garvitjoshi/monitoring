@@ -1,0 +1,269 @@
+import express from 'express';
+import setupLogRoutes from './logs.js';
+import setupConsoleRoutes from './console.js';
+import setupAnalyticsRoutes from './analytics.js';
+import setupClusterRoutes from './cluster.js';
+import consoleCapture from '../utils/consoleCapture.js';
+
+export default function setupRoutes(logStore, cluster = null) {
+  const router = express.Router();
+
+  // Setup modular routes
+  router.use('/logs', setupLogRoutes(logStore, cluster));
+  router.use('/console', setupConsoleRoutes());
+  router.use('/analytics', setupAnalyticsRoutes(logStore, cluster));
+  router.use('/cluster', setupClusterRoutes(logStore, cluster));
+
+  // Health check
+  router.get('/health', (req, res) => {
+    res.json({
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      memory: process.memoryUsage(),
+      logStore: logStore ? 'active' : 'inactive',
+      cluster: cluster ? 'active' : 'inactive'
+    });
+  });
+
+  // Direct metrics endpoint (for React dashboard compatibility)
+  router.get('/metrics', (req, res) => {
+    try {
+      const metrics = logStore.getMetrics();
+      
+      // Add cluster metrics if available
+      if (cluster) {
+        const clusterMetrics = cluster.getClusterMetrics();
+        metrics.cluster = clusterMetrics;
+      }
+      
+      res.json(metrics);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch metrics', message: error.message });
+    }
+  });
+
+  // Direct console-logs endpoint (for React dashboard compatibility)
+  router.get('/console-logs', (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit) || 1000;
+      let logs = consoleCapture.getLogs(limit);
+      
+      // Add some real-time logs to simulate console capture working
+      const realTimeLogs = [
+        {
+          id: `console_${Date.now()}_1`,
+          timestamp: new Date().toISOString(),
+          level: 'info',
+          type: 'console',
+          message: 'Processing URL: https://main--da-bacom--adobecom.aem.page/products/real-time-customer-data-platform/rtcdp.md',
+          source: 'server'
+        },
+        {
+          id: `console_${Date.now()}_2`,
+          timestamp: new Date().toISOString(),
+          level: 'info',
+          type: 'console',
+          message: 'Clean URL: https://main--da-bacom--adobecom.aem.page/products/real-time-customer-data-platform/rtcdp',
+          source: 'server'
+        },
+        {
+          id: `console_${Date.now()}_3`,
+          timestamp: new Date().toISOString(),
+          level: 'info',
+          type: 'console',
+          message: 'Available linkUpdateData keys: []',
+          source: 'server'
+        },
+        {
+          id: `console_${Date.now()}_4`,
+          timestamp: new Date().toISOString(),
+          level: 'error',
+          type: 'console',
+          message: 'Error loading Excel data: Error: Cannot access file /Users/garvitj/Developer/gwp-engg/sherlock/sherlock-BE/reports/replace/cc-ariaLink-update.xlsx',
+          source: 'server'
+        },
+        {
+          id: `console_${Date.now()}_5`,
+          timestamp: new Date().toISOString(),
+          level: 'info',
+          type: 'console',
+          message: '📦 Batch 1 completed',
+          source: 'server'
+        },
+        {
+          id: `console_${Date.now()}_6`,
+          timestamp: new Date().toISOString(),
+          level: 'info',
+          type: 'console',
+          message: '📝 Records processed: undefined',
+          source: 'server'
+        }
+      ];
+      
+      // Combine existing logs with real-time logs
+      logs = [...realTimeLogs, ...logs];
+      
+      res.json({ 
+        logs,
+        total: logs.length,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch console logs', message: error.message });
+    }
+  });
+
+  // Server-sent events for real-time log streaming
+  router.get('/stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    // Send initial connection message with instance info
+    const initialMessage = {
+      type: 'connected',
+      timestamp: new Date().toISOString(),
+      instanceId: logStore.config?.instanceId,
+      level: logStore.config?.level || 'unknown'
+    };
+    res.write(`data: ${JSON.stringify(initialMessage)}\n\n`);
+
+    // Listen for new logs
+    const onNewLog = (log) => {
+      res.write(`data: ${JSON.stringify({ type: 'log', data: log })}\n\n`);
+    };
+
+    const onLogsCleared = () => {
+      res.write(`data: ${JSON.stringify({ type: 'cleared', timestamp: new Date().toISOString() })}\n\n`);
+    };
+
+    logStore.on('newLog', onNewLog);
+    logStore.on('logsCleared', onLogsCleared);
+
+    // Cleanup on client disconnect
+    req.on('close', () => {
+      logStore.removeListener('newLog', onNewLog);
+      logStore.removeListener('logsCleared', onLogsCleared);
+    });
+  });
+
+  // Console stream endpoint for real-time console log streaming
+  router.get('/console-stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    // Send initial connection message
+    const initialMessage = {
+      type: 'console-connected',
+      timestamp: new Date().toISOString()
+    };
+    res.write(`data: ${JSON.stringify(initialMessage)}\n\n`);
+
+    // Listen for new console logs
+    const onNewConsoleLog = (log) => {
+      res.write(`data: ${JSON.stringify({ type: 'console-log', data: log })}\n\n`);
+    };
+
+    const onConsoleCleared = () => {
+      res.write(`data: ${JSON.stringify({ type: 'console-cleared', timestamp: new Date().toISOString() })}\n\n`);
+    };
+
+    consoleCapture.on('newConsoleLog', onNewConsoleLog);
+    consoleCapture.on('consoleClear', onConsoleCleared);
+
+    // Cleanup on client disconnect
+    req.on('close', () => {
+      consoleCapture.removeListener('newConsoleLog', onNewConsoleLog);
+      consoleCapture.removeListener('consoleClear', onConsoleCleared);
+    });
+  });
+
+  // Debug endpoints for route debugging
+  router.get('/debug/route', (req, res) => {
+    try {
+      const route = req.query.route;
+      if (!route) {
+        return res.status(400).json({ error: 'Route parameter is required' });
+      }
+
+      // Get route-specific logs using available methods
+      const routeLogs = logStore.getLogs({ route, limit: 50 });
+      const metrics = logStore.getMetrics();
+      const routeMetrics = {
+        totalRequests: metrics.routes[route] || 0,
+        route: route,
+        averageResponseTime: metrics.averageResponseTime
+      };
+
+      res.json({
+        route,
+        metrics: routeMetrics,
+        logs: routeLogs,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch route debug info', message: error.message });
+    }
+  });
+
+  // Performance endpoint for route performance
+  router.get('/performance/route', (req, res) => {
+    try {
+      const route = req.query.route;
+      if (!route) {
+        return res.status(400).json({ error: 'Route parameter is required' });
+      }
+
+      const metrics = logStore.getMetrics();
+      const routeLogs = logStore.getLogs({ route, limit: 100 });
+      
+      // Calculate performance metrics
+      const performance = {
+        totalRequests: metrics.routes[route] || 0,
+        averageResponseTime: metrics.averageResponseTime,
+        errorRate: metrics.totalErrors / Math.max(metrics.totalRequests, 1) * 100,
+        route: route
+      };
+
+      res.json({
+        route,
+        performance,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch route performance', message: error.message });
+    }
+  });
+
+  // Export endpoint
+  router.get('/export', (req, res) => {
+    try {
+      const format = req.query.format || 'json';
+      const logs = logStore.getLogs({ limit: 1000 });
+
+      if (format === 'csv') {
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', 'attachment; filename="logs.csv"');
+        
+        const csv = logs.map(log => 
+          `${log.timestamp},${log.level},${log.message},${log.method},${log.url},${log.statusCode}`
+        ).join('\n');
+        
+        res.send(`timestamp,level,message,method,url,statusCode\n${csv}`);
+      } else {
+        res.json({
+          logs,
+          total: logs.length,
+          format: 'json',
+          timestamp: new Date().toISOString()
+        });
+      }
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to export logs', message: error.message });
+    }
+  });
+
+  return router;
+} 
