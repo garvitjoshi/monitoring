@@ -1,10 +1,12 @@
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { LogStore } from './utils/logStore.js';
-import { PersistentLogStore } from './utils/persistentLogStore.js';
+import { LogStore } from './utils/logStore/index.js';
 import { DistributedMonitoringCluster } from './solutions/distributedSetup.js';
 import { monitoringMiddleware } from './middleware/index.js';
+import { PluginManager } from './plugins/base.js';
+import { AlertingPlugin } from './plugins/alerting.js';
+import { MLAnalyticsPlugin } from './plugins/ml-analytics.js';
 import setupRoutes from './routes/index.js';
 import consoleCapture from './utils/consoleCapture.js';
 import { execSync } from 'child_process';
@@ -42,6 +44,7 @@ class MonitoringService {
     this.router = express.Router();
     this.logStore = null;
     this.cluster = null;
+    this.pluginManager = new PluginManager();
     this.level = 'unknown';
     this.isDevelopment = process.env.NODE_ENV !== 'production';
     
@@ -180,8 +183,8 @@ class MonitoringService {
       await this.cluster.initialize();
       
       // Setup persistent log store with MongoDB
-      console.log('💾 Setting up MongoDB-based log store...');
-      this.logStore = new PersistentLogStore({
+      console.log('💾 Settingup MongoDB-based log store...');
+      this.logStore = new LogStore({
         enablePersistence: true,
         enableDistributed: true,
         redisUrl: process.env.REDIS_URL,
@@ -200,6 +203,26 @@ class MonitoringService {
       });
       
       await this.logStore.initialize();
+      
+      // Initialize plugin manager
+      await this.pluginManager.initialize(this.logStore, this.cluster);
+      
+      // Register default plugins
+      const alertingPlugin = new AlertingPlugin({
+        errorRateThreshold: 0.05,
+        responseTimeThreshold: 2000,
+        alertCooldown: 300000
+      });
+      this.pluginManager.registerPlugin(alertingPlugin);
+      
+      // Register ML analytics plugin
+      const mlAnalyticsPlugin = new MLAnalyticsPlugin({
+        anomalyThreshold: 2.5,
+        predictionWindow: 60,
+        trainingDataSize: 1000,
+        updateInterval: 300000
+      });
+      this.pluginManager.registerPlugin(mlAnalyticsPlugin);
       
       console.log('✅ Enterprise monitoring cluster initialized');
       console.log('✅ MongoDB-based log store initialized');
@@ -223,10 +246,11 @@ class MonitoringService {
         fs.mkdirSync(logDir, { recursive: true });
       }
       
-      this.logStore = new PersistentLogStore({
-        logDir,
-        maxSize: 10000,
-        rotationInterval: '1d'
+      this.logStore = new LogStore({
+        enablePersistence: true,
+        persistenceDir: logDir,
+        maxMemoryLogs: 10000,
+        maxArchiveLogs: 50000
       });
       
       await this.logStore.initialize();
@@ -509,8 +533,7 @@ class MonitoringService {
 
 // Export the main class and utilities
 export { MonitoringService };
-export { LogStore } from './utils/logStore.js';
-export { PersistentLogStore } from './utils/persistentLogStore.js';
+export { LogStore } from './utils/logStore/index.js';
 export { DistributedMonitoringCluster } from './solutions/distributedSetup.js';
 export { monitoringMiddleware } from './middleware/index.js';
 export { tryCatch, withErrorHandling, withRequestErrorHandling, withMethodErrorHandling, createContext, ErrorTypes, EnhancedError } from './utils/tryCatch.js';

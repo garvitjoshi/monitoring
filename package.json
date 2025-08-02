@@ -32,6 +32,8 @@
   "scripts": {
     "build": "npm run build:backend",
     "build:backend": "rollup -c rollup.config.js",
+    "build:typescript": "tsc",
+    "build:typescript:watch": "tsc --watch",
     "build:frontend": "cd frontend/react-dashboard && npm run build",
     "build:all": "npm run build:backend && npm run build:frontend",
     "build:force": "npm run clean && npm run build:all",
@@ -93,11 +95,13 @@
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^15.0.0",
     "@rollup/plugin-terser": "^0.4.4",
+    "@types/node": "^20.0.0",
     "concurrently": "^8.2.0",
     "eslint": "^8.0.0",
     "jest": "^29.0.0",
     "nodemon": "^3.1.10",
     "prettier": "^3.0.0",
+    "typescript": "^5.0.0",
     "rollup": "^4.0.0"
   },
   "peerDependencies": {

@@ -3,6 +3,7 @@ import setupLogRoutes from './logs.js';
 import setupConsoleRoutes from './console.js';
 import setupAnalyticsRoutes from './analytics.js';
 import setupClusterRoutes from './cluster.js';
+import setupEnhancedRoutes from './enhanced.js';
 import consoleCapture from '../utils/consoleCapture.js';
 
 export default function setupRoutes(logStore, cluster = null) {
@@ -13,6 +14,10 @@ export default function setupRoutes(logStore, cluster = null) {
   router.use('/console', setupConsoleRoutes());
   router.use('/analytics', setupAnalyticsRoutes(logStore, cluster));
   router.use('/cluster', setupClusterRoutes(logStore, cluster));
+  
+  // Setup enhanced routes
+  const enhancedRoutes = setupEnhancedRoutes(logStore, cluster);
+  router.use('/', enhancedRoutes);
 
   // Health check
   router.get('/health', (req, res) => {

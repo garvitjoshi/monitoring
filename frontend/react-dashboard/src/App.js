@@ -6,6 +6,7 @@ import PrometheusMetrics from './components/PrometheusMetrics';
 import SystemStatus from './components/SystemStatus';
 import LogDetailModal from './components/LogDetailModal';
 import TerminalLogs from './components/TerminalLogs';
+import EnhancedDashboard from './components/EnhancedDashboard';
 import { monitoringApi } from './utils/api';
 import { PerformanceMonitor, optimizeMemoryUsage, debounce } from './utils/performance';
 
@@ -21,6 +22,7 @@ function App() {
   const [gradientIndex, setGradientIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [performanceMetrics, setPerformanceMetrics] = useState(null);
+  const [showEnhancedDashboard, setShowEnhancedDashboard] = useState(false);
 
   // Initialize performance monitor
   const performanceMonitor = useMemo(() => new PerformanceMonitor(), []);
@@ -264,6 +266,24 @@ function App() {
             Auto-refresh: 5s
           </label>
           
+          <button
+            onClick={() => setShowEnhancedDashboard(!showEnhancedDashboard)}
+            style={{
+              background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+              color: 'white',
+              border: 'none',
+              padding: '8px 16px',
+              borderRadius: '12px',
+              fontSize: '0.875rem',
+              fontWeight: '600',
+              cursor: 'pointer',
+              transition: 'all 0.3s ease',
+              boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)'
+            }}
+          >
+            {showEnhancedDashboard ? '📊 Classic View' : '🚀 Enhanced View'}
+          </button>
+          
           {lastUpdated && (
             <span className="last-updated">
               Last updated: {lastUpdated.toLocaleTimeString()}
@@ -289,31 +309,37 @@ function App() {
         )}
       </header>
 
-      {metrics && (
-        <MetricsGrid 
-          metrics={metrics}
-          formatUptime={formatUptime}
-        />
-      )}
+      {showEnhancedDashboard ? (
+        <EnhancedDashboard />
+      ) : (
+        <>
+          {metrics && (
+            <MetricsGrid 
+              metrics={metrics}
+              formatUptime={formatUptime}
+            />
+          )}
 
-      <div className="dashboard-content">
-        <div className="main-content">
-          <LogViewer 
-            initialLogs={logs}
-            onRefresh={fetchData}
-            onLogSelect={setSelectedLog}
-          />
-          
-          <div style={{ marginTop: '20px' }}>
-            <TerminalLogs />
+          <div className="dashboard-content">
+            <div className="main-content">
+              <LogViewer 
+                initialLogs={logs}
+                onRefresh={fetchData}
+                onLogSelect={setSelectedLog}
+              />
+              
+              <div style={{ marginTop: '20px' }}>
+                <TerminalLogs />
+              </div>
+            </div>
+            
+            <div className="sidebar">
+              <SystemStatus metrics={metrics} />
+              <PrometheusMetrics metrics={metrics} />
+            </div>
           </div>
-        </div>
-        
-        <div className="sidebar">
-          <SystemStatus metrics={metrics} />
-          <PrometheusMetrics metrics={metrics} />
-        </div>
-      </div>
+        </>
+      )}
 
       {/* Log Detail Modal - rendered at App level for proper positioning */}
       <LogDetailModal 
