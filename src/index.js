@@ -55,7 +55,7 @@ class MonitoringService {
    */
   async initialize() {
     try {
-      console.log('🔍 Monitoring: Starting initialization...');
+      console.log('🔍 Monitoring: Starting initialization... (Auto-dev test)');
       console.log('🔍 Monitoring: Detecting configuration level...');
       
       // Detect configuration level from environment
