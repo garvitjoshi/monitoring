@@ -81,7 +81,7 @@ function App() {
     const initializeAPI = async () => {
       try {
         await monitoringApi.initialize();
-        console.log('✅ API configuration initialized');
+        // API configuration initialized
       } catch (error) {
         console.error('❌ Failed to initialize API configuration:', error);
       }
@@ -94,6 +94,12 @@ function App() {
     try {
       setError(null);
       
+      // Wait for API to be ready
+      if (!monitoringApi.isReady()) {
+        // Waiting for API to be ready...
+        return;
+      }
+      
       // Check if this is Level 3 monitoring (shared database)
       const config = monitoringApi.getConfig();
       const isLevel3 = config.config?.level === 'level3' && !config.config?.instanceIsolation;
@@ -105,7 +111,7 @@ function App() {
           const instancesResponse = await monitoringApi.getInstances();
           setAvailableInstances(instancesResponse.instances || []);
         } catch (error) {
-          console.log('⚠️ Could not fetch instances, using default');
+          // Could not fetch instances, using default
           setAvailableInstances([]);
         }
       }
@@ -144,7 +150,27 @@ function App() {
   }, [gradients.length]);
 
   useEffect(() => {
-    fetchData();
+    const initialFetch = async () => {
+      // Wait for API to be ready with retries
+      let retries = 0;
+      const maxRetries = 10;
+      
+      while (retries < maxRetries && !monitoringApi.isReady()) {
+        // Waiting for API initialization...
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        retries++;
+      }
+      
+      if (monitoringApi.isReady()) {
+        // API is ready, fetching data...
+        fetchData();
+      } else {
+        // API failed to initialize after retries
+        setError('Failed to initialize monitoring API');
+      }
+    };
+    
+    initialFetch();
   }, [fetchData]);
 
   useEffect(() => {

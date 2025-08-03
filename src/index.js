@@ -60,14 +60,14 @@ class MonitoringService {
    */
   async initialize() {
     try {
-      console.log('🔍 Monitoring: Starting initialization... (Auto-dev test)');
-      console.log('🔍 Monitoring: Detecting configuration level...');
+          // Monitoring: Starting initialization...
+    // Monitoring: Detecting configuration level...
       
       // Detect configuration level from environment
       const detectedLevel = await this.detectConfigurationLevel();
       this.level = detectedLevel;
       
-      console.log(`🚀 Monitoring: Setting up ${this.getConfigDescription(detectedLevel)}`);
+      // Monitoring: Setting up configuration
       
       // Setup based on detected level
       await this.setupByLevel(detectedLevel);
@@ -87,7 +87,7 @@ class MonitoringService {
       
       // Forward console logs to logStore
       consoleCapture.on('newConsoleLog', (logEntry) => {
-        console.log(`🔍 Monitoring: Received console log: ${logEntry.message}`);
+        // Monitoring: Received console log
         if (this.logStore) {
           this.logStore.addLog({
             level: logEntry.level || 'info',
@@ -102,13 +102,12 @@ class MonitoringService {
             source: 'console'
           });
         } else {
-          console.log('⚠️ Monitoring: logStore not available for console log forwarding');
+          // Monitoring: logStore not available for console log forwarding
         }
       });
       
-      console.log(`✅ Monitoring: ${this.getConfigDescription(detectedLevel)} initialized successfully!`);
-      console.log(`📊 Instance ID: ${this.instanceId}`);
-      console.log(`🕐 Started: ${this.startTime}`);
+      // Monitoring: Configuration initialized successfully
+      // Instance ID and start time set
       
     } catch (error) {
       console.error('❌ Monitoring: Initialization failed, falling back to in-memory mode:', error.message);

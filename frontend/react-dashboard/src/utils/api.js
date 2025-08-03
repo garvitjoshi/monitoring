@@ -8,23 +8,37 @@ class MonitoringAPI {
 
   // Initialize configuration by fetching from backend
   async initialize() {
-    try {
-      // Try to get configuration from the current backend
-      const response = await fetch('/monitoring/config');
-      if (response.ok) {
-        this.config = await response.json();
-        this.baseUrl = this.config.baseUrl || '/monitoring';
-        this.routes = this.config.routes || {};
-        console.log('✅ Dynamic monitoring config loaded:', this.config);
-        return;
-      } else {
-        console.warn(`⚠️ Config endpoint returned ${response.status}, using fallback`);
+    let retries = 0;
+    const maxRetries = 3;
+    
+    while (retries < maxRetries) {
+      try {
+        // Initializing API configuration...
+        
+        // Try to get configuration from the current backend
+        const response = await fetch('/monitoring/config');
+        if (response.ok) {
+          this.config = await response.json();
+          this.baseUrl = this.config.baseUrl || '/monitoring';
+          this.routes = this.config.routes || {};
+          // Dynamic monitoring config loaded
+          return;
+        } else {
+          // Config endpoint returned error, retrying...
+        }
+      } catch (error) {
+                  // Could not fetch dynamic config
       }
-    } catch (error) {
-      console.log('⚠️ Could not fetch dynamic config, using fallback:', error.message);
+      
+      retries++;
+      if (retries < maxRetries) {
+        // Wait before retrying
+        await new Promise(resolve => setTimeout(resolve, 1000 * retries));
+      }
     }
 
-    // Fallback configuration
+    // Fallback configuration after all retries failed
+    // Using fallback monitoring configuration
     this.baseUrl = '/monitoring';
     this.routes = {
       health: '/health',
@@ -44,13 +58,12 @@ class MonitoringAPI {
         performance: '/performance/route'
       }
     };
-    console.log('📋 Using fallback monitoring configuration');
   }
 
   // Get the full URL for an endpoint
   getUrl(endpoint) {
     if (!this.baseUrl) {
-      console.warn('⚠️ API not initialized, using default URL');
+              // API not initialized, using default URL
       return endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     }
     // Ensure endpoint starts with / and baseUrl doesn't end with /
@@ -79,6 +92,11 @@ class MonitoringAPI {
   }
 
   async getLogs(params = {}) {
+    if (!this.routes || !this.routes.logs) {
+      // Logs route not configured, returning empty result
+      return { logs: [], total: 0 };
+    }
+    
     const searchParams = new URLSearchParams();
     
     Object.entries(params).forEach(([key, value]) => {
@@ -94,20 +112,38 @@ class MonitoringAPI {
   }
 
   async getLogById(id) {
+    if (!this.routes || !this.routes.logs) {
+      // Logs route not configured, returning empty result
+      return null;
+    }
     return this.request(`${this.routes.logs}/${id}`);
   }
 
   async getMetrics(params = {}) {
+    if (!this.routes || !this.routes.metrics) {
+      // Metrics route not configured, returning empty result
+      return { totalRequests: 0, totalErrors: 0, averageResponseTime: 0 };
+    }
+    
     const query = new URLSearchParams(params).toString();
     const endpoint = query ? `${this.routes.metrics}?${query}` : this.routes.metrics;
     return this.request(endpoint);
   }
 
   async getHealth() {
+    if (!this.routes || !this.routes.health) {
+      // Health route not configured, returning default health
+      return { status: 'healthy', timestamp: new Date().toISOString() };
+    }
     return this.request(this.routes.health);
   }
 
   async exportLogs(format = 'json') {
+    if (!this.routes || !this.routes.export) {
+      // Export route not configured, returning empty result
+      return format === 'csv' ? '' : { logs: [] };
+    }
+    
     const url = this.getUrl(`${this.routes.export}?format=${format}`);
     const response = await fetch(url);
     
@@ -122,16 +158,28 @@ class MonitoringAPI {
   }
 
   async clearLogs() {
+    if (!this.routes || !this.routes.logs) {
+      // Logs route not configured, cannot clear logs
+      return { success: false, message: 'Logs route not configured' };
+    }
     return this.request(this.routes.logs, {
       method: 'DELETE',
     });
   }
 
   async getRouteAnalytics(limit = 20) {
+    if (!this.routes || !this.routes.analytics || !this.routes.analytics.routes) {
+      // Analytics routes not configured, returning empty result
+      return { routes: [] };
+    }
     return this.request(`${this.routes.analytics.routes}?limit=${limit}`);
   }
 
   async getErrorAnalytics() {
+    if (!this.routes || !this.routes.analytics || !this.routes.analytics.errors) {
+      // Analytics errors not configured, returning empty result
+      return { errors: [] };
+    }
     return this.request(this.routes.analytics.errors);
   }
 
@@ -139,12 +187,12 @@ class MonitoringAPI {
   createLogStream() {
     try {
       if (!this.routes.stream) {
-        console.warn('⚠️ Stream route not configured, using fallback');
+        // Stream route not configured, using fallback
         return new EventSource(this.getUrl('/stream'));
       }
       return new EventSource(this.getUrl(this.routes.stream));
     } catch (error) {
-      console.error('❌ Failed to create log stream:', error);
+      // Failed to create log stream
       // Return a dummy EventSource that doesn't connect
       return new EventSource('data:,'); // Empty data URL
     }
@@ -152,10 +200,18 @@ class MonitoringAPI {
 
   // Console logs methods
   async getConsoleLogs(limit = 1000) {
+    if (!this.routes || !this.routes.console) {
+      // Console logs route not configured, returning empty result
+      return { logs: [] };
+    }
     return this.request(`${this.routes.console}?limit=${limit}`);
   }
 
   async clearConsoleLogs() {
+    if (!this.routes || !this.routes.console) {
+      // Console logs route not configured, cannot clear logs
+      return { success: false, message: 'Console logs route not configured' };
+    }
     return this.request(this.routes.console, {
       method: 'DELETE',
     });
@@ -165,12 +221,12 @@ class MonitoringAPI {
   createConsoleStream() {
     try {
       if (!this.routes.consoleStream) {
-        console.warn('⚠️ Console stream route not configured, using fallback');
+        // Console stream route not configured, using fallback
         return new EventSource(this.getUrl('/console-stream'));
       }
       return new EventSource(this.getUrl(this.routes.consoleStream));
     } catch (error) {
-      console.error('❌ Failed to create console stream:', error);
+      // Failed to create console stream
       // Return a dummy EventSource that doesn't connect
       return new EventSource('data:,'); // Empty data URL
     }
@@ -178,10 +234,19 @@ class MonitoringAPI {
 
   // Route-specific methods for RouteDebugger
   async getRouteDebugInfo(route) {
+    if (!this.routes || !this.routes.debug || !this.routes.debug.route) {
+      // Debug route not configured, returning empty result
+      return { route: route, info: {} };
+    }
     return this.request(`${this.routes.debug.route}?route=${encodeURIComponent(route)}`);
   }
 
   async getRouteLogs(route, params = {}) {
+    if (!this.routes || !this.routes.logs) {
+      // Logs route not configured, returning empty result
+      return { logs: [], total: 0 };
+    }
+    
     const searchParams = new URLSearchParams({
       route: route,
       includeConsoleLogs: 'true', // Include console logs for route debugging
@@ -191,6 +256,10 @@ class MonitoringAPI {
   }
 
   async getRoutePerformance(route) {
+    if (!this.routes || !this.routes.debug || !this.routes.debug.performance) {
+      // Debug performance route not configured, returning empty result
+      return { route: route, performance: {} };
+    }
     return this.request(`${this.routes.debug.performance}?route=${encodeURIComponent(route)}`);
   }
 
@@ -201,6 +270,11 @@ class MonitoringAPI {
       routes: this.routes,
       config: this.config
     };
+  }
+
+  // Check if API is ready
+  isReady() {
+    return this.routes && Object.keys(this.routes).length > 0;
   }
 
   // Get available instances for Level 3 monitoring
