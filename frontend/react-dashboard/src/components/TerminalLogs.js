@@ -11,6 +11,23 @@ const TerminalLogs = () => {
   const terminalRef = useRef(null);
   const eventSourceRef = useRef(null);
 
+  // Handle ESC key to exit expanded mode
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && isExpanded) {
+        setIsExpanded(false);
+      }
+    };
+
+    if (isExpanded) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isExpanded]);
+
   // Load initial console logs
   const fetchInitialLogs = async () => {
     try {
@@ -187,11 +204,11 @@ const TerminalLogs = () => {
       minWidth: isExpanded ? 'none' : 'auto',
       background: '#0f172a',
       border: '1px solid #334155',
-      borderRadius: '12px',
+      borderRadius: isExpanded ? '12px' : '12px',
       display: 'flex',
       flexDirection: 'column',
       fontFamily: 'Consolas, Monaco, "Courier New", monospace',
-      boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+      boxShadow: isExpanded ? '0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2)' : '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
       position: isExpanded ? 'fixed' : 'relative',
       top: isExpanded ? '16px' : 'auto',
       left: isExpanded ? '16px' : 'auto',
@@ -205,7 +222,7 @@ const TerminalLogs = () => {
         background: 'linear-gradient(135deg, #1e293b 0%, #334155 100%)',
         padding: '8px 16px',
         borderBottom: '1px solid #475569',
-        borderRadius: '12px 12px 0 0',
+        borderRadius: isExpanded ? '12px 12px 0 0' : '12px 12px 0 0',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -214,7 +231,7 @@ const TerminalLogs = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <FiTerminal size={16} style={{ color: '#22d3ee' }} />
           <span style={{ color: '#f1f5f9', fontSize: '0.875rem', fontWeight: '600' }}>
-            Terminal Logs {isExpanded && '(Expanded)'}
+            Terminal Logs {isExpanded && '(Expanded - Press ESC to exit)'}
           </span>
           <div style={{
             width: '8px',

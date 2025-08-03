@@ -130,6 +130,7 @@ export class BaseLogStore extends EventEmitter {
       startDate,
       endDate,
       route,
+      instanceId,
       includeArchived = false,
       sortBy = 'timestamp',
       sortOrder = 'desc'
@@ -185,6 +186,10 @@ export class BaseLogStore extends EventEmitter {
     if (endDate) {
       const end = new Date(endDate);
       filteredLogs = filteredLogs.filter(log => new Date(log.timestamp) <= end);
+    }
+
+    if (instanceId) {
+      filteredLogs = filteredLogs.filter(log => log.instanceId === instanceId);
     }
 
     // Apply sorting

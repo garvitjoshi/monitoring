@@ -251,6 +251,7 @@ export class DatabaseLogStore extends PersistentLogStore {
         startDate,
         endDate,
         route,
+        instanceId,
         sortBy = 'timestamp',
         sortOrder = 'desc'
       } = options;
@@ -290,6 +291,10 @@ export class DatabaseLogStore extends PersistentLogStore {
       
       if (search) {
         query.$text = { $search: search };
+      }
+      
+      if (instanceId) {
+        query.instanceId = instanceId;
       }
 
       // Build sort

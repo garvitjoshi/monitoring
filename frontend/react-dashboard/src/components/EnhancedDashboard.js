@@ -3,7 +3,7 @@ import {
   FiActivity, FiDatabase, FiHardDrive, FiCpu, FiAlertTriangle, 
   FiTrendingUp, FiRefreshCw, FiSettings, FiZap,
   FiUsers, FiClock, FiBarChart2, FiTarget, FiShield,
-  FiMaximize2, FiMinimize2, FiServer
+  FiMaximize2, FiMinimize2, FiServer, FiCheck
 } from 'react-icons/fi';
 
 /**
@@ -371,214 +371,89 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
 
   return (
     <div className={`app ${isFullscreen ? 'fullscreen' : ''}`}>
-      {/* Enhanced Header */}
-      <div className="enhanced-header">
-        <div className="header-top">
-          <div className="header-left">
-            <h1 className="header-title">
-              🚀 Enhanced Monitoring Dashboard
-            </h1>
-            <p className="header-subtitle">
-              Real-time system monitoring and analytics
-            </p>
-          </div>
-          
-          <div className="header-right">
-            {/* Instance Indicator */}
-            {isLevel3Monitoring && (
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '8px',
-                padding: '10px 16px',
-                backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                backdropFilter: 'blur(10px)',
-                borderRadius: '10px',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                marginRight: '12px',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-                transition: 'all 0.3s ease'
-              }}>
-                <FiServer size={16} style={{ color: '#10b981' }} />
-                <span style={{ 
-                  fontSize: '14px', 
-                  fontWeight: '600', 
-                  color: '#10b981',
-                  textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)'
-                }}>
-                  {selectedInstance === 'all' ? 'All Instances' : `Instance: ${currentInstance?.name || selectedInstance}`}
-                </span>
-                {selectedInstance !== 'all' && currentInstance && (
-                  <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '4px',
-                    padding: '3px 8px',
-                    backgroundColor: '#10b981',
-                    borderRadius: '6px',
-                    fontSize: '10px',
-                    color: 'white',
-                    fontWeight: '600',
-                    boxShadow: '0 2px 4px rgba(16, 185, 129, 0.3)'
-                  }}>
-                    <div style={{ 
-                      width: '6px', 
-                      height: '6px', 
-                      borderRadius: '50%', 
-                      backgroundColor: 'white',
-                      animation: 'pulse 2s infinite',
-                      boxShadow: '0 0 4px rgba(255, 255, 255, 0.8)'
-                    }}></div>
-                    LIVE
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="time-display">
-              <FiClock size={16} />
-              <span className="current-time">
-                {currentTime.toLocaleTimeString()}
-              </span>
-            </div>
-            
-            <button
-              onClick={optimizeSystem}
-              className="enhanced-refresh-btn"
-              style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: 'white',
-                border: 'none',
-                padding: '8px 16px',
-                borderRadius: '12px',
-                fontSize: '0.875rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
-            >
-              <FiZap size={16} />
-              Optimize System
-            </button>
-            
-            <button
-              onClick={handleRefresh}
-              className="enhanced-refresh-btn"
-              style={{
-                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                color: 'white',
-                border: 'none',
-                padding: '8px 16px',
-                borderRadius: '12px',
-                fontSize: '0.875rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
-            >
-              <FiRefreshCw size={16} />
-              Refresh
-            </button>
-            
-            <button
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              className="enhanced-refresh-btn"
-              style={{
-                background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-                color: 'white',
-                border: 'none',
-                padding: '8px 16px',
-                borderRadius: '12px',
-                fontSize: '0.875rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
-            >
-              {isFullscreen ? <FiMinimize2 size={16} /> : <FiMaximize2 size={16} />}
-              {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            </button>
-          </div>
-        </div>
-        
-        <div className="header-controls">
-          <label className="enhanced-auto-refresh">
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
-            />
-            Auto-refresh: 5s
-          </label>
-        </div>
-      </div>
+      {/* Dashboard Content */}
+      <div className="dashboard-content">
 
       {/* System Health Overview */}
       {systemHealth && (
-        <div className="metrics-grid">
-          <div className={`metric-card ${getHealthBg(systemHealth.status)}`}>
-            <div className="metric-card-gradient">
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiActivity className="mr-3 text-blue-500" style={{ fontSize: '2rem' }} />
-                <div>
-                  <h3 className="metric-label">Overall Status</h3>
-                  <div className={`metric-value ${getHealthColor(systemHealth.status)}`}>
-                    {systemHealth.status}
-                  </div>
+        <div className="card">
+          <div className="card-header">
+            <h3>
+              <FiActivity size={20} />
+              System Health Overview
+            </h3>
+          </div>
+          <div className="card-content">
+            <div className="metrics-grid">
+              <div className="metric-card">
+                <div className="metric-card-gradient" style={{ background: systemHealth.status === 'ok' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }} />
+                <h3>
+                  <FiActivity size={20} />
+                  Overall Status
+                </h3>
+                <div className="metric-value">
+                  {systemHealth.status === 'ok' ? 'Healthy' : 'Issues Detected'}
+                </div>
+                <div className="metric-label">
+                  System Status
+                </div>
+                <div className="metric-trend">
+                  <FiCheck size={16} />
+                  <span>{systemHealth.status === 'ok' ? 'All Systems OK' : 'Check Logs'}</span>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div className={`metric-card ${getHealthBg(systemHealth.components?.database)}`}>
-            <div className="metric-card-gradient">
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiDatabase className="mr-3 text-green-500" style={{ fontSize: '2rem' }} />
-                <div>
-                  <h3 className="metric-label">Database</h3>
-                  <div className={`metric-value ${getHealthColor(systemHealth.components?.database)}`}>
-                    {systemHealth.components?.database || 'unknown'}
-                  </div>
+              <div className="metric-card">
+                <div className="metric-card-gradient" style={{ background: systemHealth.components?.database === 'ok' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }} />
+                <h3>
+                  <FiDatabase size={20} />
+                  Database
+                </h3>
+                <div className="metric-value">
+                  {systemHealth.components?.database === 'ok' ? 'Connected' : 'Disconnected'}
+                </div>
+                <div className="metric-label">
+                  Database Status
+                </div>
+                <div className="metric-trend">
+                  <FiCheck size={16} />
+                  <span>{systemHealth.components?.database === 'ok' ? 'Healthy' : 'Error'}</span>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div className={`metric-card ${getHealthBg(systemHealth.components?.persistence)}`}>
-            <div className="metric-card-gradient">
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiHardDrive className="mr-3 text-purple-500" style={{ fontSize: '2rem' }} />
-                <div>
-                  <h3 className="metric-label">Persistence</h3>
-                  <div className={`metric-value ${getHealthColor(systemHealth.components?.persistence)}`}>
-                    {systemHealth.components?.persistence || 'unknown'}
-                  </div>
+              <div className="metric-card">
+                <div className="metric-card-gradient" style={{ background: systemHealth.components?.persistence === 'ok' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }} />
+                <h3>
+                  <FiHardDrive size={20} />
+                  Persistence
+                </h3>
+                <div className="metric-value">
+                  {systemHealth.components?.persistence === 'ok' ? 'Connected' : 'Disconnected'}
+                </div>
+                <div className="metric-label">
+                  Storage Status
+                </div>
+                <div className="metric-trend">
+                  <FiCheck size={16} />
+                  <span>{systemHealth.components?.persistence === 'ok' ? 'Healthy' : 'Error'}</span>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div className={`metric-card ${getHealthBg(systemHealth.components?.memory)}`}>
-            <div className="metric-card-gradient">
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiCpu className="mr-3 text-orange-500" style={{ fontSize: '2rem' }} />
-                <div>
-                  <h3 className="metric-label">Memory</h3>
-                  <div className={`metric-value ${getHealthColor(systemHealth.components?.memory)}`}>
-                    {systemHealth.components?.memory || 'unknown'}
-                  </div>
+              <div className="metric-card">
+                <div className="metric-card-gradient" style={{ background: systemHealth.components?.memory === 'ok' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }} />
+                <h3>
+                  <FiCpu size={20} />
+                  Memory
+                </h3>
+                <div className="metric-value">
+                  {systemHealth.components?.memory === 'ok' ? 'Optimal' : 'Warning'}
+                </div>
+                <div className="metric-label">
+                  Memory Usage
+                </div>
+                <div className="metric-trend">
+                  <FiActivity size={16} />
+                  <span>{systemHealth.components?.memory === 'ok' ? 'Healthy' : 'High Usage'}</span>
                 </div>
               </div>
             </div>
@@ -597,32 +472,56 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
         <div className="card-content">
           <div className="metrics-grid">
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Active Users</h4>
-                <div className="metric-value">
-                  {realTimeAnalytics?.activeUsers || 0}
-                </div>
-                <div className="metric-status ok">Live</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }} />
+              <h3>
+                <FiUsers size={20} />
+                Active Users
+              </h3>
+              <div className="metric-value">
+                {realTimeAnalytics?.activeUsers || 0}
+              </div>
+              <div className="metric-label">
+                Current Active Users
+              </div>
+              <div className="metric-trend">
+                <FiTrendingUp size={16} />
+                <span>Real-time user activity</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Top Routes</h4>
-                <div className="metric-value">
-                  {enhancedMetrics?.topRoutes?.length || 0}
-                </div>
-                <div className="metric-status ok">Active</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} />
+              <h3>
+                <FiBarChart2 size={20} />
+                Top Routes
+              </h3>
+              <div className="metric-value">
+                {enhancedMetrics?.topRoutes?.length || 0}
+              </div>
+              <div className="metric-label">
+                Active Routes
+              </div>
+              <div className="metric-trend">
+                <FiActivity size={16} />
+                <span>Most accessed endpoints</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Top Errors</h4>
-                <div className="metric-value">
-                  {enhancedMetrics?.topErrors?.length || 0}
-                </div>
-                <div className="metric-status warning">Monitoring</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }} />
+              <h3>
+                <FiAlertTriangle size={20} />
+                Top Errors
+              </h3>
+              <div className="metric-value">
+                {enhancedMetrics?.topErrors?.length || 0}
+              </div>
+              <div className="metric-label">
+                Error Count
+              </div>
+              <div className="metric-trend">
+                <FiAlertTriangle size={16} />
+                <span>Monitoring error patterns</span>
               </div>
             </div>
           </div>
@@ -640,50 +539,74 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
         <div className="card-content">
           <div className="metrics-grid">
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Database</h4>
-                <div className="metric-value">
-                  {systemHealth?.components?.database === 'ok' ? 'Connected' : 'Disconnected'}
-                </div>
-                <div className={`metric-status ${systemHealth?.components?.database === 'ok' ? 'ok' : 'error'}`}>
-                  {systemHealth?.components?.database === 'ok' ? 'Healthy' : 'Error'}
-                </div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }} />
+              <h3>
+                <FiDatabase size={20} />
+                Database
+              </h3>
+              <div className="metric-value">
+                {systemHealth?.components?.database === 'ok' ? 'Connected' : 'Disconnected'}
+              </div>
+              <div className="metric-label">
+                Database Status
+              </div>
+              <div className="metric-trend">
+                <FiCheck size={16} />
+                <span>{systemHealth?.components?.database === 'ok' ? 'Healthy' : 'Error'}</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Memory</h4>
-                <div className="metric-value">
-                  {systemHealth?.components?.memory === 'ok' ? 'Optimal' : 'Warning'}
-                </div>
-                <div className={`metric-status ${systemHealth?.components?.memory === 'ok' ? 'ok' : 'warning'}`}>
-                  {systemHealth?.components?.memory === 'ok' ? 'Healthy' : 'High Usage'}
-                </div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }} />
+              <h3>
+                <FiHardDrive size={20} />
+                Memory
+              </h3>
+              <div className="metric-value">
+                {systemHealth?.components?.memory === 'ok' ? 'Optimal' : 'Warning'}
+              </div>
+              <div className="metric-label">
+                Memory Usage
+              </div>
+              <div className="metric-trend">
+                <FiActivity size={16} />
+                <span>{systemHealth?.components?.memory === 'ok' ? 'Healthy' : 'High Usage'}</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Performance</h4>
-                <div className="metric-value">
-                  {systemHealth?.components?.system === 'ok' ? 'Good' : 'Poor'}
-                </div>
-                <div className={`metric-status ${systemHealth?.components?.system === 'ok' ? 'ok' : 'warning'}`}>
-                  {systemHealth?.components?.system === 'ok' ? 'Optimal' : 'Needs Attention'}
-                </div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} />
+              <h3>
+                <FiCpu size={20} />
+                Performance
+              </h3>
+              <div className="metric-value">
+                {systemHealth?.components?.system === 'ok' ? 'Good' : 'Poor'}
+              </div>
+              <div className="metric-label">
+                System Performance
+              </div>
+              <div className="metric-trend">
+                <FiTrendingUp size={16} />
+                <span>{systemHealth?.components?.system === 'ok' ? 'Optimal' : 'Needs Attention'}</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Overall Health</h4>
-                <div className="metric-value">
-                  {systemHealth?.status === 'ok' ? 'Healthy' : 'Issues Detected'}
-                </div>
-                <div className={`metric-status ${systemHealth?.status === 'ok' ? 'ok' : 'error'}`}>
-                  {systemHealth?.status === 'ok' ? 'All Systems OK' : 'Check Logs'}
-                </div>
+              <div className="metric-card-gradient" style={{ background: systemHealth?.status === 'ok' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }} />
+              <h3>
+                <FiShield size={20} />
+                Overall Health
+              </h3>
+              <div className="metric-value">
+                {systemHealth?.status === 'ok' ? 'Healthy' : 'Issues Detected'}
+              </div>
+              <div className="metric-label">
+                System Health
+              </div>
+              <div className="metric-trend">
+                <FiCheck size={16} />
+                <span>{systemHealth?.status === 'ok' ? 'All Systems OK' : 'Check Logs'}</span>
               </div>
             </div>
           </div>
@@ -758,32 +681,56 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
         <div className="card-content">
           <div className="metrics-grid">
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Average Response Time</h4>
-                <div className="metric-value">
-                  {enhancedMetrics?.averageResponseTime ? `${enhancedMetrics.averageResponseTime.toFixed(2)}ms` : '0.00ms'}
-                </div>
-                <div className="metric-status ok">Optimal</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }} />
+              <h3>
+                <FiClock size={20} />
+                Average Response Time
+              </h3>
+              <div className="metric-value">
+                {enhancedMetrics?.averageResponseTime ? `${enhancedMetrics.averageResponseTime.toFixed(2)}ms` : '0.00ms'}
+              </div>
+              <div className="metric-label">
+                Response Time
+              </div>
+              <div className="metric-trend">
+                <FiTrendingUp size={16} />
+                <span>{enhancedMetrics?.averageResponseTime > 1000 ? 'Slow' : 'Fast'}</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Min Response Time</h4>
-                <div className="metric-value">
-                  {enhancedMetrics?.minResponseTime ? `${enhancedMetrics.minResponseTime}ms` : '0ms'}
-                </div>
-                <div className="metric-status ok">Fast</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} />
+              <h3>
+                <FiActivity size={20} />
+                Min Response Time
+              </h3>
+              <div className="metric-value">
+                {enhancedMetrics?.minResponseTime ? `${enhancedMetrics.minResponseTime}ms` : '0ms'}
+              </div>
+              <div className="metric-label">
+                Fastest Response
+              </div>
+              <div className="metric-trend">
+                <FiZap size={16} />
+                <span>Optimal performance</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Max Response Time</h4>
-                <div className="metric-value">
-                  {enhancedMetrics?.maxResponseTime ? `${enhancedMetrics.maxResponseTime}ms` : '0ms'}
-                </div>
-                <div className="metric-status warning">Peak</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }} />
+              <h3>
+                <FiAlertTriangle size={20} />
+                Max Response Time
+              </h3>
+              <div className="metric-value">
+                {enhancedMetrics?.maxResponseTime ? `${enhancedMetrics.maxResponseTime}ms` : '0ms'}
+              </div>
+              <div className="metric-label">
+                Peak Response Time
+              </div>
+              <div className="metric-trend">
+                <FiActivity size={16} />
+                <span>Performance peak</span>
               </div>
             </div>
           </div>
@@ -803,18 +750,20 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
             <div className="metrics-grid">
               {alerts.slice(0, 5).map((alert, index) => (
                 <div key={index} className="metric-card">
-                  <div className="metric-card-gradient">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <h4 className="metric-label">{alert.message}</h4>
-                        <p className="metric-value" style={{ fontSize: '0.875rem', color: '#6b7280' }}>
-                          {new Date(alert.timestamp).toLocaleString()}
-                        </p>
-                      </div>
-                      <span className={`metric-status ${alert.severity === 'high' ? 'error' : 'warning'}`}>
-                        {alert.severity}
-                      </span>
-                    </div>
+                  <div className="metric-card-gradient" style={{ background: alert.severity === 'high' ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }} />
+                  <h3>
+                    <FiAlertTriangle size={20} />
+                    Alert #{index + 1}
+                  </h3>
+                  <div className="metric-value">
+                    {alert.message}
+                  </div>
+                  <div className="metric-label">
+                    {new Date(alert.timestamp).toLocaleString()}
+                  </div>
+                  <div className="metric-trend">
+                    <FiAlertTriangle size={16} />
+                    <span>{alert.severity === 'high' ? 'High Priority' : 'Warning'}</span>
                   </div>
                 </div>
               ))}
@@ -836,19 +785,20 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
             <div className="metrics-grid">
               {plugins.map((plugin, index) => (
                 <div key={index} className="metric-card">
-                  <div className="metric-card-gradient">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                      <h4 className="metric-label">{plugin.name}</h4>
-                      <span className={`metric-status ${plugin.enabled ? 'ok' : 'error'}`}>
-                        {plugin.enabled ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                    <p className="metric-value" style={{ fontSize: '0.875rem', color: '#6b7280', marginBottom: '8px' }}>
-                      {plugin.description}
-                    </p>
-                    <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
-                      Version: {plugin.version} | Status: {plugin.status}
-                    </div>
+                  <div className="metric-card-gradient" style={{ background: plugin.enabled ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)' }} />
+                  <h3>
+                    <FiZap size={20} />
+                    {plugin.name}
+                  </h3>
+                  <div className="metric-value">
+                    {plugin.enabled ? 'Active' : 'Inactive'}
+                  </div>
+                  <div className="metric-label">
+                    {plugin.description}
+                  </div>
+                  <div className="metric-trend">
+                    <FiZap size={16} />
+                    <span>Version {plugin.version} | {plugin.status}</span>
                   </div>
                 </div>
               ))}
@@ -879,6 +829,7 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
             </label>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

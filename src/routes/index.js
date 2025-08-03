@@ -111,10 +111,10 @@ export default function setupRoutes(logStore, cluster = null) {
   });
 
   // Instances endpoint for Level 3 monitoring
-  router.get('/instances', (req, res) => {
+  router.get('/instances', async (req, res) => {
     try {
       // Get all instances from the database
-      const instances = logStore.getInstances ? logStore.getInstances() : [];
+      const instances = logStore.getInstances ? await logStore.getInstances() : [];
       
       res.json({
         instances: instances,

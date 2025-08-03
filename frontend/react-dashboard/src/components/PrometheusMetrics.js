@@ -81,48 +81,55 @@ const PrometheusMetrics = ({ metrics }) => {
   };
 
   return (
-    <div className="card">
+    <div className="card" style={{ maxHeight: '600px', overflow: 'hidden' }}>
       <div className="card-header">
         <h3>
           <FiBarChart size={20} />
           Prometheus Metrics
         </h3>
-        
-        <div style={{ display: 'flex', gap: '4px', marginTop: '12px' }}>
+      </div>
+      
+      <div className="card-content" style={{ overflowY: 'auto', maxHeight: '450px' }}>
+        {/* Tab Navigation */}
+        <div style={{ 
+          display: 'flex', 
+          gap: '8px', 
+          marginBottom: '16px',
+          paddingBottom: '12px',
+          borderBottom: '1px solid #e5e7eb'
+        }}>
           <button 
             className={`btn ${activeTab === 'routes' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('routes')}
-            style={{ fontSize: '0.75rem', padding: '4px 8px' }}
+            style={{ fontSize: '0.75rem', padding: '6px 12px' }}
           >
             Routes
           </button>
           <button 
             className={`btn ${activeTab === 'methods' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('methods')}
-            style={{ fontSize: '0.75rem', padding: '4px 8px' }}
+            style={{ fontSize: '0.75rem', padding: '6px 12px' }}
           >
             Methods
           </button>
           <button 
             className={`btn ${activeTab === 'errors' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('errors')}
-            style={{ fontSize: '0.75rem', padding: '4px 8px' }}
+            style={{ fontSize: '0.75rem', padding: '6px 12px' }}
           >
             Errors
           </button>
         </div>
-      </div>
-      
-      <div className="card-content">
+
         {activeTab === 'routes' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
               <FiTrendingUp size={16} style={{ color: '#6b7280' }} />
               <span style={{ fontWeight: '600', fontSize: '0.875rem' }}>Top Routes by Request Count</span>
             </div>
             
             {routeAnalytics.length > 0 ? (
-              <div style={{ height: '250px' }}>
+              <div style={{ height: '200px', minHeight: '200px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={routeAnalytics}
@@ -133,11 +140,11 @@ const PrometheusMetrics = ({ metrics }) => {
                       dataKey="route" 
                       angle={-45}
                       textAnchor="end"
-                      height={80}
-                      fontSize={10}
+                      height={60}
+                      fontSize={9}
                       stroke="#6b7280"
                     />
-                    <YAxis fontSize={10} stroke="#6b7280" />
+                    <YAxis fontSize={9} stroke="#6b7280" />
                     <Tooltip 
                       contentStyle={{
                         backgroundColor: 'white',
@@ -160,21 +167,21 @@ const PrometheusMetrics = ({ metrics }) => {
 
         {activeTab === 'methods' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
               <FiBarChart size={16} style={{ color: '#6b7280' }} />
               <span style={{ fontWeight: '600', fontSize: '0.875rem' }}>HTTP Methods Distribution</span>
             </div>
             
             {metrics?.requests ? (
-              <div style={{ height: '250px' }}>
+              <div style={{ height: '180px', minHeight: '180px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={formatHttpMethodData()}
                     margin={{ top: 5, right: 5, left: 5, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                    <XAxis dataKey="name" fontSize={10} stroke="#6b7280" />
-                    <YAxis fontSize={10} stroke="#6b7280" />
+                    <XAxis dataKey="name" fontSize={9} stroke="#6b7280" />
+                    <YAxis fontSize={9} stroke="#6b7280" />
                     <Tooltip 
                       contentStyle={{
                         backgroundColor: 'white',
@@ -194,21 +201,21 @@ const PrometheusMetrics = ({ metrics }) => {
             )}
 
             {/* Status Codes */}
-            <div style={{ marginTop: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px' }}>
+            <div style={{ marginTop: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
                 <span style={{ fontWeight: '600', fontSize: '0.875rem' }}>Status Codes Distribution</span>
               </div>
               
               {metrics?.statusCodes ? (
-                <div style={{ height: '200px' }}>
+                <div style={{ height: '160px', minHeight: '160px' }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={formatStatusCodeData()}
                       margin={{ top: 5, right: 5, left: 5, bottom: 5 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                      <XAxis dataKey="name" fontSize={10} stroke="#6b7280" />
-                      <YAxis fontSize={10} stroke="#6b7280" />
+                      <XAxis dataKey="name" fontSize={9} stroke="#6b7280" />
+                      <YAxis fontSize={9} stroke="#6b7280" />
                       <Tooltip 
                         contentStyle={{
                           backgroundColor: 'white',
@@ -232,21 +239,21 @@ const PrometheusMetrics = ({ metrics }) => {
 
         {activeTab === 'errors' && (
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
               <FiClock size={16} style={{ color: '#6b7280' }} />
               <span style={{ fontWeight: '600', fontSize: '0.875rem' }}>Error Timeline (Last 24h)</span>
             </div>
             
             {errorAnalytics?.errorsByTime && Object.keys(errorAnalytics.errorsByTime).length > 0 ? (
-              <div style={{ height: '200px' }}>
+              <div style={{ height: '180px', minHeight: '180px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={formatErrorTimeData()}
                     margin={{ top: 5, right: 5, left: 5, bottom: 5 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                    <XAxis dataKey="time" fontSize={10} stroke="#6b7280" />
-                    <YAxis fontSize={10} stroke="#6b7280" />
+                    <XAxis dataKey="time" fontSize={9} stroke="#6b7280" />
+                    <YAxis fontSize={9} stroke="#6b7280" />
                     <Tooltip 
                       contentStyle={{
                         backgroundColor: 'white',
@@ -273,8 +280,8 @@ const PrometheusMetrics = ({ metrics }) => {
 
             {/* Top Error Routes */}
             {errorAnalytics?.errorsByRoute && errorAnalytics.errorsByRoute.length > 0 && (
-              <div style={{ marginTop: '24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '16px' }}>
+              <div style={{ marginTop: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
                   <span style={{ fontWeight: '600', fontSize: '0.875rem' }}>Top Error Routes</span>
                 </div>
                 
@@ -317,8 +324,8 @@ const PrometheusMetrics = ({ metrics }) => {
 
             {/* Error Summary */}
             <div style={{ 
-              marginTop: '20px', 
-              padding: '16px',
+              marginTop: '16px', 
+              padding: '12px',
               background: '#f9fafb',
               borderRadius: '8px',
               border: '1px solid #e5e7eb'

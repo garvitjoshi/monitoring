@@ -184,10 +184,38 @@ export class LogStore extends EventEmitter {
   }
 
   getMetrics() {
+    const memoryUsage = process.memoryUsage();
+    
+    // Get the actual heap limit - check if heapLimit is available, otherwise use 8GB default
+    let heapLimit = memoryUsage.heapLimit;
+    
+    // If heapLimit is not available or is 0, use the 8GB default from sherlock-BE
+    if (!heapLimit || heapLimit === 0) {
+      // Check if we're running with the 8GB heap limit from sherlock-BE
+      const v8Flags = process.execArgv || [];
+      const maxOldSpaceSize = v8Flags.find(arg => arg.includes('--max-old-space-size'));
+      
+      if (maxOldSpaceSize) {
+        const sizeMatch = maxOldSpaceSize.match(/--max-old-space-size=(\d+)/);
+        if (sizeMatch) {
+          heapLimit = parseInt(sizeMatch[1]) * 1024 * 1024; // Convert MB to bytes
+        }
+      }
+      
+      // If still not found, use 8GB default
+      if (!heapLimit || heapLimit === 0) {
+        heapLimit = 8 * 1024 * 1024 * 1024; // 8GB in bytes
+      }
+    }
+    
     return {
       ...this.metrics,
       uptime: Date.now() - new Date(this.metrics.startTime).getTime(),
-      memoryUsage: process.memoryUsage(),
+      memoryUsage: {
+        ...memoryUsage,
+        heapLimit: heapLimit,
+        heapUtilization: (memoryUsage.heapUsed / heapLimit * 100).toFixed(1)
+      },
       topRoutes: this.getTopRoutes(),
       errorRate: this.metrics.totalRequests > 0 ? 
         (this.metrics.totalErrors / this.metrics.totalRequests * 100).toFixed(2) : 0

@@ -101,53 +101,99 @@ export class LogStore extends MetricsLogStore {
   /**
    * Get all available instances for Level 3 monitoring
    */
-  getInstances() {
+  async getInstances() {
     try {
-      // For Level 3 monitoring, return instances from the database
-      if (this.config.database && this.client) {
-        // This would typically query the database for all unique instances
-        // For now, return the current instance and any others we know about
-        const instances = [
-          {
-            id: this.config.instanceId || 'unknown',
-            name: this.config.projectName || 'sherlock-monitoring',
-            projectName: this.config.projectName || 'sherlock-monitoring',
-            level: this.config.level || 'level3',
-            database: this.config.database?.database || 'sherlock-monitoring',
-            lastSeen: new Date().toISOString(),
-            status: 'active'
-          }
-        ];
-        
-        // If we have cross-instance logs enabled, we could add more instances here
-        if (this.config.enableCrossInstanceLogs) {
-          // This would query the database for other instances
-          // For demonstration, we'll add a few mock instances
-          const mockInstances = [
+      // For Level 3 monitoring, query instances from the database
+      if (this.config.database && this.collection) {
+        try {
+          // Query for unique instances from the database
+          const instances = await this.collection.aggregate([
             {
-              id: 'instance-mock-1',
-              name: 'sherlock-api-1',
-              projectName: 'sherlock-api-1',
-              level: 'level3',
-              database: this.config.database?.database || 'sherlock-monitoring',
-              lastSeen: new Date().toISOString(),
-              status: 'active'
+              $group: {
+                _id: '$instanceId',
+                name: { $first: '$instanceId' },
+                projectName: { $first: '$instanceId' },
+                level: { $first: '$level' },
+                database: { $first: '$database' },
+                lastSeen: { $max: '$timestamp' },
+                logCount: { $sum: 1 },
+                errorCount: {
+                  $sum: {
+                    $cond: [
+                      { $gte: ['$statusCode', 400] },
+                      1,
+                      0
+                    ]
+                  }
+                }
+              }
             },
             {
-              id: 'instance-mock-2',
-              name: 'sherlock-api-2',
-              projectName: 'sherlock-api-2',
+              $project: {
+                _id: 0,
+                id: '$_id',
+                name: '$name',
+                projectName: '$projectName',
+                level: '$level',
+                database: '$database',
+                lastSeen: '$lastSeen',
+                logCount: '$logCount',
+                errorCount: '$errorCount',
+                status: {
+                  $cond: [
+                    {
+                      $gte: [
+                        '$lastSeen',
+                        new Date(Date.now() - 5 * 60 * 1000) // 5 minutes ago
+                      ]
+                    },
+                    'active',
+                    'inactive'
+                  ]
+                }
+              }
+            },
+            {
+              $sort: { lastSeen: -1 }
+            }
+          ]).toArray();
+
+          // Add current instance if not in database
+          const currentInstanceId = this.config.instanceId || 'unknown';
+          const currentInstanceExists = instances.some(instance => instance.id === currentInstanceId);
+          
+          if (!currentInstanceExists) {
+            instances.unshift({
+              id: currentInstanceId,
+              name: 'sherlock-monitoring',
+              projectName: 'sherlock-monitoring',
               level: 'level3',
               database: this.config.database?.database || 'sherlock-monitoring',
               lastSeen: new Date().toISOString(),
+              logCount: 0,
+              errorCount: 0,
+              status: 'active'
+            });
+          }
+
+          return instances;
+        } catch (error) {
+          console.error('❌ [LogStore] Failed to query instances from database:', error);
+          // Fallback to current instance only
+          return [
+            {
+              id: this.config.instanceId || 'unknown',
+              name: this.config.projectName || 'sherlock-monitoring',
+              projectName: this.config.projectName || 'sherlock-monitoring',
+              level: this.config.level || 'level3',
+              database: this.config.database?.database || 'sherlock-monitoring',
+              lastSeen: new Date().toISOString(),
+              logCount: 0,
+              errorCount: 0,
               status: 'active'
             }
           ];
-          
-          instances.push(...mockInstances);
         }
-        
-        return instances;
       }
       
       // For Level 1/2 monitoring, return only the current instance
@@ -159,6 +205,8 @@ export class LogStore extends MetricsLogStore {
           level: this.config.level || 'level1',
           database: this.config.database?.database || 'sherlock-monitoring',
           lastSeen: new Date().toISOString(),
+          logCount: 0,
+          errorCount: 0,
           status: 'active'
         }
       ];

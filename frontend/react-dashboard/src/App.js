@@ -7,7 +7,8 @@ import SystemStatus from './components/SystemStatus';
 import LogDetailModal from './components/LogDetailModal';
 import TerminalLogs from './components/TerminalLogs';
 import EnhancedDashboard from './components/EnhancedDashboard';
-import InstanceFilter from './components/InstanceFilter';
+
+import UnifiedHeader from './components/UnifiedHeader';
 import { monitoringApi } from './utils/api';
 import { PerformanceMonitor, optimizeMemoryUsage, debounce } from './utils/performance';
 
@@ -36,16 +37,15 @@ function App() {
 
   // Beautiful gradient backgrounds that change every 10 minutes
   const gradients = useMemo(() => [
-    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
     'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
     'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
     'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
     'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
     'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
-    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
   ], []);
 
   // Update current time every second
@@ -255,111 +255,27 @@ function App() {
         overflowX: 'hidden'
       }}
     >
-      {/* Enhanced Header with Navigation */}
-      <header className="enhanced-header">
-        <div className="header-top">
-          <div className="header-left">
-            <h1 className="header-title">
-              🔍 Sherlock API Monitoring Dashboard
-            </h1>
-            <p className="header-subtitle">Real-time monitoring and observability for your application</p>
-          </div>
-          
-          <div className="header-right">
-            <div className="time-display">
-              <FiClock size={16} />
-              <span className="current-time">{formatTime(currentTime)}</span>
-            </div>
-            
-            <div className={`status-indicator ${connected ? 'status-connected' : 'status-disconnected'}`}>
-              <div className="status-dot" />
-              {connected ? (
-                <>
-                  <FiWifi size={14} />
-                  Connected
-                </>
-              ) : (
-                <>
-                  <FiWifiOff size={14} />
-                  Disconnected
-                </>
-              )}
-            </div>
-
-            {/* Instance Filter for Level 3 Monitoring - Compact Header Version */}
-            <InstanceFilter
-              availableInstances={availableInstances}
-              selectedInstance={selectedInstance}
-              onInstanceChange={setSelectedInstance}
-              isLevel3Monitoring={isLevel3Monitoring}
-              totalInstances={availableInstances.length}
-              currentInstance={currentInstance}
-              isCompact={true}
-            />
-
-            {/* Manual Gradient Change Button moved to top right */}
-            <button 
-              className="gradient-change-btn" 
-              onClick={handleGradientChange}
-            >
-              <span>🌈</span>
-            </button>
-          </div>
-        </div>
-        
-        <div className="header-controls">
-          <button 
-            className="enhanced-refresh-btn" 
-            onClick={handleRefresh}
-            disabled={loading}
-          >
-            <FiRefreshCw size={16} className={loading ? 'spinning' : ''} />
-            {loading ? 'Refreshing...' : 'Refresh'}
-          </button>
-          
-          {/* Manual Gradient Change Button for Testing */}
-          {/* This button is now moved to the header-right */}
-          
-          <label className="enhanced-auto-refresh">
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
-            />
-            Auto-refresh: 5s
-          </label>
-          
-          <button
-            className="enhanced-toggle-btn"
-            onClick={() => setShowEnhancedDashboard(!showEnhancedDashboard)}
-          >
-            {showEnhancedDashboard ? '📊 Classic View' : '🚀 Enhanced View'}
-          </button>
-          
-          {lastUpdated && (
-            <span className="last-updated">
-              Last updated: {lastUpdated.toLocaleTimeString()}
-            </span>
-          )}
-
-          {/* Performance Metrics Display */}
-          {performanceMetrics && (
-            <div className="performance-metrics">
-              {performanceMetrics.memoryUsage && (
-                <span className="memory-indicator">
-                  {performanceMetrics.memoryUsage.percentage.toFixed(1)}% RAM
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-        
-        {error && (
-          <div className="error-message enhanced-error">
-            ⚠️ {error}
-          </div>
-        )}
-      </header>
+      {/* Unified Header - No Card Design */}
+      <UnifiedHeader
+        currentTime={currentTime}
+        connected={connected}
+        loading={loading}
+        autoRefresh={autoRefresh}
+        lastUpdated={lastUpdated}
+        performanceMetrics={performanceMetrics}
+        error={error}
+        onRefresh={handleRefresh}
+        onAutoRefreshChange={setAutoRefresh}
+        onGradientChange={handleGradientChange}
+        onToggleView={() => setShowEnhancedDashboard(!showEnhancedDashboard)}
+        showEnhancedDashboard={showEnhancedDashboard}
+        availableInstances={availableInstances}
+        selectedInstance={selectedInstance}
+        onInstanceChange={setSelectedInstance}
+        isLevel3Monitoring={isLevel3Monitoring}
+        currentInstance={currentInstance}
+        formatTime={formatTime}
+      />
 
       {showEnhancedDashboard ? (
         <EnhancedDashboard 

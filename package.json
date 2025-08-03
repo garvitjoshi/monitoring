@@ -64,7 +64,8 @@
     "setup:dev": "npm install && cd frontend/react-dashboard && npm install && npm run build:backend && npm link",
     "status": "echo '📦 Package Status:' && echo '  - Built: ' && ls -la dist/ 2>/dev/null && echo '  - Linked: ' && npm ls -g --depth=0 | grep monitoring || echo '    Not linked'",
     "dev:workflow": "node scripts/dev-workflow.js",
-    "dev:auto": "npm run dev:workflow"
+    "dev:enhanced": "node scripts/dev-enhanced.js",
+    "dev:auto": "npm run dev:enhanced"
   },
   "keywords": [
     "monitoring",
