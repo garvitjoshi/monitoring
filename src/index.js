@@ -40,7 +40,8 @@ class MonitoringService {
       projectName: options.projectName || injectedConfig.projectName,
       verbose: options.verbose !== undefined ? options.verbose : injectedConfig.verbose,
       database: options.database || null,
-      instanceIsolation: options.instanceIsolation !== undefined ? options.instanceIsolation : false
+      instanceIsolation: options.instanceIsolation !== undefined ? options.instanceIsolation : false,
+      level: options.level || null // Add level to config
     };
     
     this.router = express.Router();
@@ -64,13 +65,25 @@ class MonitoringService {
     // Monitoring: Detecting configuration level...
       
       // Detect configuration level from environment
+      console.log('🔍 Starting configuration detection...');
       const detectedLevel = await this.detectConfigurationLevel();
-      this.level = detectedLevel;
+      console.log('🔍 Detected level:', detectedLevel);
+      
+      // If level is explicitly set in config, use it
+      if (this.config.level) {
+        console.log('🔍 Using explicitly set level:', this.config.level);
+        this.level = this.config.level;
+      } else {
+        this.level = detectedLevel;
+      }
+      
+      console.log('🔍 Final level:', this.level);
       
       // Monitoring: Setting up configuration
       
       // Setup based on detected level
-      await this.setupByLevel(detectedLevel);
+      console.log('🔧 Setting up monitoring for level:', this.level);
+      await this.setupByLevel(this.level);
       
       // Log server start/restart
       await this.logServerEvent('startup');
@@ -108,9 +121,17 @@ class MonitoringService {
       
       // Monitoring: Configuration initialized successfully
       // Instance ID and start time set
+      console.log('✅ Monitoring initialization completed successfully');
       
     } catch (error) {
       console.error('❌ Monitoring: Initialization failed, falling back to in-memory mode:', error.message);
+      console.error('Stack trace:', error.stack);
+      console.error('Error details:', {
+        name: error.name,
+        message: error.message,
+        code: error.code,
+        errno: error.errno
+      });
       
       // Emergency fallback to basic in-memory
       this.logStore = new LogStore(1000);
@@ -148,18 +169,25 @@ class MonitoringService {
    * Setup monitoring based on detected level
    */
   async setupByLevel(level) {
+    console.log('🔧 Setting up monitoring for level:', level);
+    
     switch (level) {
       case 'level3':
+        console.log('🏢 Calling setupLevel3Enterprise...');
         await this.setupLevel3Enterprise();
         break;
       case 'level2':
+        console.log('💾 Calling setupLevel2Persistence...');
         await this.setupLevel2Persistence();
         break;
       case 'level1':
       default:
+        console.log('🧠 Calling setupLevel1Memory...');
         await this.setupLevel1Memory();
         break;
     }
+    
+    console.log('✅ Setup completed for level:', level);
   }
 
   /**
@@ -171,7 +199,12 @@ class MonitoringService {
       
       // Initialize database connection
       console.log('📊 Connecting to MongoDB...');
-      await monitoringDatabase.connect();
+      const dbConnected = await monitoringDatabase.connect();
+      console.log('📊 MongoDB connection result:', dbConnected);
+      
+      if (!dbConnected) {
+        throw new Error('Failed to connect to MongoDB');
+      }
       
       // Setup distributed cluster
       console.log('🌐 Setting up Redis cluster...');
@@ -182,6 +215,7 @@ class MonitoringService {
       });
       
       await this.cluster.initialize();
+      console.log('✅ Redis cluster initialized');
       
       // Determine database configuration based on monitoring level and options
       const databaseConfig = this.getDatabaseConfig();
@@ -208,9 +242,11 @@ class MonitoringService {
       });
       
       await this.logStore.initialize();
+      console.log('✅ LogStore initialized');
       
       // Initialize plugin manager
       await this.pluginManager.initialize(this.logStore, this.cluster);
+      console.log('✅ Plugin manager initialized');
       
       // Register default plugins
       const alertingPlugin = new AlertingPlugin({
@@ -235,6 +271,7 @@ class MonitoringService {
       
     } catch (error) {
       console.error('❌ Failed to setup enterprise monitoring:', error);
+      console.error('Stack trace:', error.stack);
       throw error;
     }
   }
@@ -292,10 +329,22 @@ class MonitoringService {
     };
     
     if (this.logStore) {
-      await this.logStore.log('system', event);
+      await this.logStore.addLog({
+        level: 'system',
+        message: `Server ${eventType}`,
+        timestamp: new Date().toISOString(),
+        method: 'SYSTEM',
+        url: `/system/${eventType}`,
+        path: `/system/${eventType}`,
+        statusCode: 200,
+        responseTime: 0,
+        instanceId: this.instanceId,
+        source: 'system',
+        data: event
+      });
     }
     
-    if (this.cluster) {
+    if (this.cluster && typeof this.cluster.broadcastEvent === 'function') {
       await this.cluster.broadcastEvent(event);
     }
   }
