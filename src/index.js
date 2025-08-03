@@ -15,6 +15,22 @@ import { getMonitoringConfig } from './config.js';
 import monitoringDatabase from './database.js';
 import { tryCatch, withErrorHandling, withRequestErrorHandling, withMethodErrorHandling, createContext, ErrorTypes, EnhancedError } from './utils/tryCatch.js';
 
+// Phase 1: Import optimization modules
+import { MemoryManager } from './utils/optimization/memoryManager.js';
+import { PerformanceOptimizer } from './utils/optimization/performanceOptimizer.js';
+
+// Phase 2: Import database optimization module
+import { DatabaseOptimizer } from './utils/optimization/databaseOptimizer.js';
+
+// Phase 3: Import real-time optimization module
+import { RealTimeOptimizer } from './utils/optimization/realTimeOptimizer.js';
+
+// Phase 4: Import advanced analytics module
+import { AdvancedAnalytics } from './utils/optimization/advancedAnalytics.js';
+
+// Phase 5: Import security optimization module
+import { SecurityOptimizer } from './utils/optimization/securityOptimizer.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -24,6 +40,26 @@ const __dirname = path.dirname(__filename);
  * - Level 3: MongoDB + Redis (Enterprise Scale)
  * - Level 2: File Persistence 
  * - Level 1: In-Memory (Fallback)
+ * 
+ * Phase 1 Optimizations:
+ * - Advanced memory management
+ * - Performance optimization
+ * - Adaptive sampling
+ * - Intelligent caching
+ * 
+ * Phase 2 Optimizations:
+ * - Database connection pooling
+ * - Query optimization and caching
+ * - Index suggestions and management
+ * - Database performance monitoring
+ * 
+ * Phase 3 Optimizations:
+ * - WebSocket connection pooling and management
+ * - Server-Sent Events (SSE) optimization
+ * - Real-time data streaming with compression
+ * - Connection health monitoring
+ * - Message batching and throttling
+ * - Fallback mechanisms
  */
 class MonitoringService {
   constructor(options = {}) {
@@ -54,6 +90,60 @@ class MonitoringService {
     // Server restart detection
     this.startTime = new Date().toISOString();
     this.instanceId = injectedConfig.instanceId || `${this.config.projectName}-${Math.random().toString(36).substr(2, 9)}`;
+    
+    // Phase 1: Initialize optimization modules
+    this.memoryManager = new MemoryManager({
+      heapThreshold: 0.8,
+      adaptiveSampling: true,
+      leakDetection: true,
+      ...options.memory
+    });
+    
+    this.performanceOptimizer = new PerformanceOptimizer({
+      enableCache: true,
+      batchSize: 100,
+      slowQueryThreshold: 1000,
+      ...options.performance
+    });
+    
+    // Phase 2: Initialize database optimizer
+    this.databaseOptimizer = new DatabaseOptimizer({
+      maxConnections: 10,
+      minConnections: 2,
+      enableQueryCache: true,
+      slowQueryThreshold: 1000,
+      enableIndexSuggestions: true,
+      ...options.database
+    });
+    
+    // Phase 3: Initialize real-time optimizer
+    this.realTimeOptimizer = new RealTimeOptimizer({
+      maxConnections: 100,
+      enableCompression: true,
+      enableBatching: true,
+      enableFallback: true,
+      ...options.realTime
+    });
+
+    // Phase 4: Initialize advanced analytics
+    this.advancedAnalytics = new AdvancedAnalytics({
+      enableML: true,
+      enableAnomalyDetection: true,
+      enableBusinessMetrics: true,
+      enableTrendAnalysis: true,
+      ...options.advancedAnalytics
+    });
+
+    // Phase 5: Initialize security optimizer
+    this.securityOptimizer = new SecurityOptimizer({
+      enableRateLimit: true,
+      enableAuth: true,
+      enableSecurityMonitoring: true,
+      enableIPBlocking: true,
+      enableDataSanitization: true,
+      enableDDoSProtection: true,
+      ...options.security
+    });
   }
 
   /**
@@ -84,6 +174,26 @@ class MonitoringService {
       // Setup based on detected level
       console.log('🔧 Setting up monitoring for level:', this.level);
       await this.setupByLevel(this.level);
+      
+      // Phase 1: Initialize optimization modules
+      console.log('🚀 Initializing Phase 1 optimizations...');
+      await this.initializeOptimizations();
+      
+      // Phase 2: Initialize database optimizations
+      console.log('🚀 Initializing Phase 2 optimizations...');
+      await this.initializeDatabaseOptimizations();
+      
+          // Phase 3: Initialize real-time optimizations
+    console.log('🚀 Initializing Phase 3 optimizations...');
+    await this.initializeRealTimeOptimizations();
+    
+    // Phase 4: Initialize advanced analytics optimizations
+    console.log('🚀 Initializing Phase 4 optimizations...');
+    await this.initializeAdvancedAnalyticsOptimizations();
+    
+    // Phase 5: Initialize security optimizations
+    console.log('🚀 Initializing Phase 5 optimizations...');
+    await this.initializeSecurityOptimizations();
       
       // Log server start/restart
       await this.logServerEvent('startup');
@@ -138,6 +248,309 @@ class MonitoringService {
       this.level = 'fallback';
       this.setupRoutes();
     }
+  }
+
+  /**
+   * Phase 1: Initialize optimization modules
+   */
+  async initializeOptimizations() {
+    try {
+      // Initialize memory manager
+      await this.memoryManager.initialize();
+      
+      // Initialize performance optimizer
+      await this.performanceOptimizer.initialize();
+      
+      // Set up event listeners for optimization feedback
+      this.setupOptimizationListeners();
+      
+      console.log('✅ Phase 1 optimizations initialized');
+    } catch (error) {
+      console.error('❌ Failed to initialize optimizations:', error);
+      // Continue without optimizations
+    }
+  }
+
+  /**
+   * Phase 2: Initialize database optimizations
+   */
+  async initializeDatabaseOptimizations() {
+    try {
+      // Initialize database optimizer
+      await this.databaseOptimizer.initialize();
+      
+      // Set up database optimization event listeners
+      this.setupDatabaseOptimizationListeners();
+      
+      console.log('✅ Phase 2 optimizations initialized');
+    } catch (error) {
+      console.error('❌ Failed to initialize database optimizations:', error);
+      // Continue without database optimizations
+    }
+  }
+
+  /**
+   * Phase 3: Initialize real-time optimizations
+   */
+  async initializeRealTimeOptimizations() {
+    try {
+      // Initialize real-time optimizer
+      await this.realTimeOptimizer.initialize();
+      
+      // Set up real-time optimization event listeners
+      this.setupRealTimeOptimizationListeners();
+      
+      console.log('✅ Phase 3 optimizations initialized');
+    } catch (error) {
+      console.error('❌ Failed to initialize real-time optimizations:', error);
+      // Continue without real-time optimizations
+    }
+  }
+
+  /**
+   * Phase 4: Initialize advanced analytics optimizations
+   */
+  async initializeAdvancedAnalyticsOptimizations() {
+    try {
+      // Initialize advanced analytics
+      await this.advancedAnalytics.initialize();
+      
+      // Set up advanced analytics event listeners
+      this.setupAdvancedAnalyticsListeners();
+      
+      console.log('✅ Phase 4 optimizations initialized');
+    } catch (error) {
+      console.error('❌ Failed to initialize advanced analytics optimizations:', error);
+      // Continue without advanced analytics optimizations
+    }
+  }
+
+  /**
+   * Phase 5: Initialize security optimizations
+   */
+  async initializeSecurityOptimizations() {
+    try {
+      // Initialize security optimizer
+      await this.securityOptimizer.initialize();
+      
+      // Set up security event listeners
+      this.setupSecurityListeners();
+      
+      console.log('✅ Phase 5 optimizations initialized');
+    } catch (error) {
+      console.error('❌ Failed to initialize security optimizations:', error);
+      // Continue without security optimizations
+    }
+  }
+
+  /**
+   * Setup optimization event listeners
+   */
+  setupOptimizationListeners() {
+    // Memory manager events
+    this.memoryManager.on('memoryWarning', (warning) => {
+      console.warn('🧠 Memory warning:', warning);
+      this.logError({
+        type: 'memory_warning',
+        message: warning.message,
+        usage: warning.usage
+      });
+    });
+    
+    this.memoryManager.on('samplingRateChanged', (change) => {
+      console.log(`📊 Sampling rate changed: ${(change.from * 100).toFixed(1)}% → ${(change.to * 100).toFixed(1)}%`);
+      // Update logStore sampling rate if available
+      if (this.logStore && typeof this.logStore.setSamplingRate === 'function') {
+        this.logStore.setSamplingRate(change.to);
+      }
+    });
+    
+    // Performance optimizer events
+    this.performanceOptimizer.on('performanceWarning', (warning) => {
+      console.warn('⚡ Performance warning:', warning);
+      this.logError({
+        type: 'performance_warning',
+        message: warning.message,
+        stats: warning
+      });
+    });
+    
+    this.performanceOptimizer.on('slowQuery', (query) => {
+      console.warn(`🐌 Slow query detected: ${query.duration}ms`);
+      this.logError({
+        type: 'slow_query',
+        message: `Slow query: ${query.duration}ms`,
+        query: query
+      });
+    });
+  }
+
+  /**
+   * Setup database optimization event listeners
+   */
+  setupDatabaseOptimizationListeners() {
+    // Database optimizer events
+    this.databaseOptimizer.on('queryCached', (data) => {
+      console.log(`💾 Query cached: ${data.queryId}`);
+    });
+    
+    this.databaseOptimizer.on('slowQuery', (query) => {
+      console.warn(`🐌 Slow database query: ${query.duration}ms`);
+      this.logError({
+        type: 'slow_database_query',
+        message: `Slow database query: ${query.duration}ms`,
+        query: query
+      });
+    });
+    
+    this.databaseOptimizer.on('queryError', (error) => {
+      console.error(`❌ Database query error: ${error.error}`);
+      this.logError({
+        type: 'database_query_error',
+        message: error.error,
+        query: error.query
+      });
+    });
+    
+    this.databaseOptimizer.on('performanceWarning', (warning) => {
+      console.warn(`⚠️ Database performance warning: ${warning.type}`);
+      this.logError({
+        type: 'database_performance_warning',
+        message: warning.type,
+        warning: warning
+      });
+    });
+    
+    this.databaseOptimizer.on('indexAnalysis', (analysis) => {
+      console.log(`🔍 Index analysis completed: ${analysis.suggestions.length} suggestions`);
+    });
+  }
+
+  /**
+   * Setup real-time optimization event listeners
+   */
+  setupRealTimeOptimizationListeners() {
+    // Real-time optimizer events
+    this.realTimeOptimizer.on('connectionEstablished', (connection) => {
+      console.log(`🔗 Real-time connection established: ${connection.id}`);
+    });
+    
+    this.realTimeOptimizer.on('sseEstablished', (connection) => {
+      console.log(`📡 SSE connection established: ${connection.id}`);
+    });
+    
+    this.realTimeOptimizer.on('messageSent', (data) => {
+      console.log(`📤 Real-time message sent: ${data.connectionId}`);
+    });
+    
+    this.realTimeOptimizer.on('messageReceived', (data) => {
+      console.log(`📥 Real-time message received: ${data.connectionId}`);
+    });
+    
+    this.realTimeOptimizer.on('connectionError', (data) => {
+      console.error(`❌ Real-time connection error: ${data.connectionId}`);
+      this.logError({
+        type: 'realtime_connection_error',
+        message: `Connection error: ${data.connectionId}`,
+        error: data.error
+      });
+    });
+    
+    this.realTimeOptimizer.on('performanceWarning', (warning) => {
+      console.warn(`⚠️ Real-time performance warning: ${warning.type}`);
+      this.logError({
+        type: 'realtime_performance_warning',
+        message: warning.type,
+        warning: warning
+      });
+    });
+    
+    this.realTimeOptimizer.on('fallbackUsed', (data) => {
+      console.log(`🔄 Real-time fallback used: ${data.connectionId}`);
+    });
+  }
+
+  /**
+   * Setup advanced analytics event listeners
+   */
+  setupAdvancedAnalyticsListeners() {
+    // Advanced analytics events
+    this.advancedAnalytics.on('modelUpdated', (data) => {
+      console.log(`🤖 ML model updated: ${data.metricType}, accuracy: ${(data.accuracy * 100).toFixed(1)}%`);
+    });
+    
+    this.advancedAnalytics.on('anomalyDetected', (anomaly) => {
+      console.warn(`🚨 Anomaly detected: ${anomaly.metric} = ${anomaly.value} (severity: ${anomaly.severity})`);
+      this.logError({
+        type: 'anomaly_detected',
+        message: `Anomaly in ${anomaly.metric}`,
+        anomaly: anomaly
+      });
+    });
+    
+    this.advancedAnalytics.on('predictionMade', (prediction) => {
+      console.log(`🔮 Prediction made: ${prediction.metricType} = ${prediction.predictedValue.toFixed(2)}`);
+    });
+    
+    this.advancedAnalytics.on('businessMetricUpdated', (data) => {
+      console.log(`📊 Business metric updated: ${data.metric} = ${data.value} (target: ${data.target})`);
+    });
+    
+    this.advancedAnalytics.on('trendsAnalyzed', (data) => {
+      console.log(`📈 Trends analyzed: ${Object.keys(data.trends).length} metrics, ${data.recommendations.length} recommendations`);
+    });
+    
+    this.advancedAnalytics.on('insightsGenerated', (insights) => {
+      console.log(`🧠 Generated ${insights.length} predictive insights`);
+    });
+  }
+
+  /**
+   * Setup security event listeners
+   */
+  setupSecurityListeners() {
+    // Security optimizer events
+    this.securityOptimizer.on('requestBlocked', (data) => {
+      console.log(`🚫 Request blocked: ${data.ip} (${data.reason})`);
+    });
+    
+    this.securityOptimizer.on('rateLimitExceeded', (data) => {
+      console.warn(`⚠️ Rate limit exceeded: ${data.ip} on ${data.endpoint}`);
+    });
+    
+    this.securityOptimizer.on('authSuccess', (data) => {
+      console.log(`🔐 Authentication successful: ${data.ip} (${data.method})`);
+    });
+    
+    this.securityOptimizer.on('authFailed', (data) => {
+      console.warn(`⚠️ Authentication failed: ${data.ip} (${data.reason})`);
+    });
+    
+    this.securityOptimizer.on('ipBlocked', (data) => {
+      console.log(`🚫 IP blocked: ${data.ip} (${data.reason})`);
+    });
+    
+    this.securityOptimizer.on('threatDetected', (threats) => {
+      console.error(`🚨 Threats detected: ${threats.length} threats`);
+      this.logError({
+        type: 'security_threat',
+        message: `Detected ${threats.length} security threats`,
+        threats: threats
+      });
+    });
+    
+    this.securityOptimizer.on('ddosDetected', (data) => {
+      console.error(`🚨 DDoS attack detected: ${data.totalRequests} requests`);
+      this.logError({
+        type: 'ddos_attack',
+        message: `DDoS attack detected`,
+        data: data
+      });
+    });
+    
+    this.securityOptimizer.on('metricsUpdated', (data) => {
+      console.log(`📊 Security metrics updated: ${data.activeSessions} sessions, ${data.blockedIPs} blocked IPs`);
+    });
   }
 
   /**
@@ -513,6 +926,35 @@ class MonitoringService {
         await monitoring.logStore.shutdown();
       }
       
+      // Phase 1: Shutdown optimization modules
+      if (monitoring.memoryManager) {
+        await monitoring.memoryManager.shutdown();
+      }
+      
+      if (monitoring.performanceOptimizer) {
+        await monitoring.performanceOptimizer.shutdown();
+      }
+      
+      // Phase 2: Shutdown database optimization modules
+      if (monitoring.databaseOptimizer) {
+        await monitoring.databaseOptimizer.shutdown();
+      }
+      
+      // Phase 3: Shutdown real-time optimization modules
+      if (monitoring.realTimeOptimizer) {
+        await monitoring.realTimeOptimizer.shutdown();
+      }
+      
+      // Phase 4: Shutdown advanced analytics modules
+      if (monitoring.advancedAnalytics) {
+        await monitoring.advancedAnalytics.shutdown();
+      }
+      
+      // Phase 5: Shutdown security modules
+      if (monitoring.securityOptimizer) {
+        await monitoring.securityOptimizer.shutdown();
+      }
+      
       await monitoring.logServerEvent('shutdown');
     };
     
@@ -532,7 +974,20 @@ class MonitoringService {
       startTime: this.startTime,
       config: this.config,
       logStore: this.logStore ? 'active' : 'inactive',
-      cluster: this.cluster ? 'active' : 'inactive'
+      cluster: this.cluster ? 'active' : 'inactive',
+      // Phase 1: Add optimization status
+      optimizations: {
+        memoryManager: this.memoryManager ? 'active' : 'inactive',
+        performanceOptimizer: this.performanceOptimizer ? 'active' : 'inactive',
+        // Phase 2: Add database optimization status
+        databaseOptimizer: this.databaseOptimizer ? 'active' : 'inactive',
+        // Phase 3: Add real-time optimization status
+        realTimeOptimizer: this.realTimeOptimizer ? 'active' : 'inactive',
+        // Phase 4: Add advanced analytics status
+        advancedAnalytics: this.advancedAnalytics ? 'active' : 'inactive',
+        // Phase 5: Add security optimization status
+        securityOptimizer: this.securityOptimizer ? 'active' : 'inactive'
+      }
     };
   }
 
@@ -544,7 +999,20 @@ class MonitoringService {
       status: 'healthy',
       timestamp: new Date().toISOString(),
       uptime: Date.now() - new Date(this.startTime).getTime(),
-      ...this.getStatus()
+      ...this.getStatus(),
+      // Phase 1: Add optimization health info
+      optimizations: {
+        memory: this.memoryManager ? this.memoryManager.getMemoryStats() : null,
+        performance: this.performanceOptimizer ? this.performanceOptimizer.getPerformanceStats() : null,
+        // Phase 2: Add database optimization health info
+        database: this.databaseOptimizer ? this.databaseOptimizer.getDatabaseStats() : null,
+        // Phase 3: Add real-time optimization health info
+        realTime: this.realTimeOptimizer ? this.realTimeOptimizer.getRealTimeStats() : null,
+        // Phase 4: Add advanced analytics health info
+        advancedAnalytics: this.advancedAnalytics ? this.advancedAnalytics.getAnalyticsStats() : null,
+        // Phase 5: Add security optimization health info
+        security: this.securityOptimizer ? this.securityOptimizer.getSecurityStats() : null
+      }
     };
   }
 
@@ -623,6 +1091,22 @@ export { DistributedMonitoringCluster } from './solutions/distributedSetup.js';
 export { monitoringMiddleware } from './middleware/index.js';
 export { tryCatch, withErrorHandling, withRequestErrorHandling, withMethodErrorHandling, createContext, ErrorTypes, EnhancedError } from './utils/tryCatch.js';
 export { default as consoleCapture } from './utils/consoleCapture.js';
+
+// Phase 1: Export optimization modules
+export { MemoryManager } from './utils/optimization/memoryManager.js';
+export { PerformanceOptimizer } from './utils/optimization/performanceOptimizer.js';
+
+// Phase 2: Export database optimization module
+export { DatabaseOptimizer } from './utils/optimization/databaseOptimizer.js';
+
+// Phase 3: Export real-time optimization module
+export { RealTimeOptimizer } from './utils/optimization/realTimeOptimizer.js';
+
+// Phase 4: Export advanced analytics module
+export { AdvancedAnalytics } from './utils/optimization/advancedAnalytics.js';
+
+// Phase 5: Export security optimization module
+export { SecurityOptimizer } from './utils/optimization/securityOptimizer.js';
 
 // Default export for easy integration
 export default MonitoringService; 

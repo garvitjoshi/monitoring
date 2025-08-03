@@ -45,6 +45,11 @@
     "unlink": "npm unlink",
     "prepublishOnly": "npm run build:all",
     "test": "jest",
+    "test:phase1": "node test/phase1-optimization.test.js",
+    "test:comprehensive": "node test/comprehensive-optimization.test.js",
+    "test:phase4": "node test/phase4-advanced-analytics.test.js",
+    "test:phase5": "node test/phase5-security.test.js",
+    "test:optimization": "npm run test:comprehensive",
     "lint": "eslint src/**/*.js",
     "format": "prettier --write src/**/*.js",
     "watch": "npm run watch:backend",
@@ -71,7 +76,9 @@
     "enterprise",
     "real-time",
     "performance",
-    "health-check"
+    "health-check",
+    "optimization",
+    "memory-management"
   ],
   "author": "Sherlock Team",
   "license": "MIT",
