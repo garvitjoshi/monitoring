@@ -4,7 +4,7 @@ import { standardizeLogEntry } from '../utils/logSchema.js';
 /**
  * Check if the request should be logged (only log backend application routes)
  */
-function shouldLogRequest(req) {
+function shouldLogRequest(req, config = {}) {
   const path = req.originalUrl || req.path || req.url;
   
   // Skip static assets and frontend resources
@@ -47,29 +47,98 @@ function shouldLogRequest(req) {
     return false;
   }
   
-  // Only log actual backend application routes
-  // You can customize this to match your application's route patterns
-  const backendRoutePatterns = [
-    /^\/api\//,  // Log all /api/* routes (CORS-safe monitoring)
-    // Add more patterns for your backend routes if needed
-    // /^\/auth\//,
-    // /^\/users\//,
-    // /^\/data\//,
-  ];
+  // If trackApiPatterns is configured, only log those patterns
+  if (config.trackApiPatterns && config.trackApiPatterns.length > 0) {
+    const shouldTrack = config.trackApiPatterns.some(pattern => {
+      // Convert string pattern to regex if it contains regex syntax
+      if (pattern.includes('.*') || pattern.includes('.*')) {
+        const regex = new RegExp(pattern);
+        return regex.test(path);
+      }
+      // Simple string matching
+      return path.startsWith(pattern);
+    });
+    
+    if (!shouldTrack) {
+      return false;
+    }
+  }
   
-  return backendRoutePatterns.some(pattern => pattern.test(path));
+  // If excludeApiPatterns is configured, exclude those patterns
+  if (config.excludeApiPatterns && config.excludeApiPatterns.length > 0) {
+    const shouldExclude = config.excludeApiPatterns.some(pattern => {
+      // Convert string pattern to regex if it contains regex syntax
+      if (pattern.includes('.*') || pattern.includes('.*')) {
+        const regex = new RegExp(pattern);
+        return regex.test(path);
+      }
+      // Simple string matching
+      return path.startsWith(pattern);
+    });
+    
+    if (shouldExclude) {
+      return false;
+    }
+  }
+  
+  // If no specific patterns configured, use default backend route patterns
+  if (!config.trackApiPatterns || config.trackApiPatterns.length === 0) {
+    // Log actual backend application routes
+    // Include common API patterns and health checks
+    const backendRoutePatterns = [
+      /^\/api\//,  // Log all /api/* routes
+      /^\/health$/,  // Log health check routes
+      /^\/status$/,  // Log status routes
+      /^\/ping$/,  // Log ping routes
+      /^\/v\d+\//,  // Log versioned API routes
+      /^\/auth\//,  // Log authentication routes
+      /^\/users\//,  // Log user routes
+      /^\/data\//,  // Log data routes
+      /^\/search\//,  // Log search routes
+      /^\/cache\//,  // Log cache routes
+      /^\/update/,  // Log update routes
+      /^\/admin\//,  // Log admin routes
+      /^\/public\//,  // Log public routes
+      /^\/private\//,  // Log private routes
+      /^\/internal\//,  // Log internal routes
+      /^\/external\//,  // Log external routes
+      /^\/webhook\//,  // Log webhook routes
+      /^\/callback\//,  // Log callback routes
+      /^\/oauth\//,  // Log OAuth routes
+      /^\/graphql/,  // Log GraphQL routes
+      /^\/rest\//,  // Log REST routes
+      /^\/graphql$/,  // Log GraphQL endpoint
+      /^\/api$/,  // Log API root
+      /^\/$/,  // Log root endpoint (but not monitoring root)
+    ];
+    
+    return backendRoutePatterns.some(pattern => pattern.test(path));
+  }
+  
+  return true;
 }
 
 /**
  * Monitoring middleware that captures request/response data
  */
 export function monitoringMiddleware(logStore, config) {
+  // Log the API tracking configuration
+  if (config.trackApiPatterns && config.trackApiPatterns.length > 0) {
+    console.log('🎯 [Monitoring] API Tracking Configuration:');
+    console.log('   📋 Track Patterns:', config.trackApiPatterns);
+    if (config.excludeApiPatterns && config.excludeApiPatterns.length > 0) {
+      console.log('   🚫 Exclude Patterns:', config.excludeApiPatterns);
+    }
+  } else {
+    console.log('🎯 [Monitoring] Using default API tracking patterns');
+  }
+  
   return (req, res, next) => {
     const requestId = uuidv4();
     const startTime = Date.now();
     
     // Skip logging for frontend static assets and monitoring routes
-    if (!shouldLogRequest(req)) {
+    if (!shouldLogRequest(req, config)) {
       return next();
     }
     

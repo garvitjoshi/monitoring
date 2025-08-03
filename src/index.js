@@ -77,7 +77,11 @@ class MonitoringService {
       verbose: options.verbose !== undefined ? options.verbose : injectedConfig.verbose,
       database: options.database || null,
       instanceIsolation: options.instanceIsolation !== undefined ? options.instanceIsolation : false,
-      level: options.level || null // Add level to config
+      level: options.level || null, // Add level to config
+      forceMongoDBOnly: options.forceMongoDBOnly || false, // Add forceMongoDBOnly to config
+      // API tracking configuration
+      trackApiPatterns: options.trackApiPatterns || null,
+      excludeApiPatterns: options.excludeApiPatterns || null
     };
     
     this.router = express.Router();
@@ -641,7 +645,7 @@ class MonitoringService {
       // Setup persistent log store with MongoDB
       console.log('💾 Setting up MongoDB-based log store...');
       this.logStore = new LogStore({
-        enablePersistence: true,
+        enablePersistence: this.config.forceMongoDBOnly ? false : true, // Disable file persistence if forceMongoDBOnly is true
         enableDistributed: true,
         redisUrl: process.env.REDIS_URL,
         instanceId: this.instanceId,
@@ -653,7 +657,9 @@ class MonitoringService {
         enableSampling: true,
         samplingRate: 0.3,
         // Level 3: Enable cross-instance log sharing
-        enableCrossInstanceLogs: this.level === 'level3' && !this.config.instanceIsolation
+        enableCrossInstanceLogs: this.level === 'level3' && !this.config.instanceIsolation,
+        // Force MongoDB-only storage
+        forceMongoDBOnly: this.config.forceMongoDBOnly || false
       });
       
       await this.logStore.initialize();
@@ -696,6 +702,13 @@ class MonitoringService {
    */
   async setupLevel2Persistence() {
     try {
+      // If forceMongoDBOnly is true, skip file persistence
+      if (this.config.forceMongoDBOnly) {
+        console.log('🗄️ Force MongoDB-only mode: Skipping file persistence setup');
+        await this.setupLevel1Memory();
+        return;
+      }
+      
       const logDir = path.join(process.cwd(), 'logs', 'monitoring');
       
       // Ensure log directory exists
@@ -890,7 +903,7 @@ class MonitoringService {
    * Get monitoring middleware
    */
   getMiddleware() {
-    return monitoringMiddleware(this.logStore, this.cluster);
+    return monitoringMiddleware(this.logStore, this.config);
   }
 
   /**

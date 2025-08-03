@@ -186,25 +186,30 @@ export class LogStore extends EventEmitter {
   getMetrics() {
     const memoryUsage = process.memoryUsage();
     
-    // Get the actual heap limit - check if heapLimit is available, otherwise use 8GB default
+    // Use process information passed from sherlock-BE if available
     let heapLimit = memoryUsage.heapLimit;
     
-    // If heapLimit is not available or is 0, use the 8GB default from sherlock-BE
+    // If heapLimit is not available or is 0, try to get it from process info
     if (!heapLimit || heapLimit === 0) {
-      // Check if we're running with the 8GB heap limit from sherlock-BE
-      const v8Flags = process.execArgv || [];
-      const maxOldSpaceSize = v8Flags.find(arg => arg.includes('--max-old-space-size'));
-      
-      if (maxOldSpaceSize) {
-        const sizeMatch = maxOldSpaceSize.match(/--max-old-space-size=(\d+)/);
-        if (sizeMatch) {
-          heapLimit = parseInt(sizeMatch[1]) * 1024 * 1024; // Convert MB to bytes
+      // Check if we have process info from sherlock-BE
+      if (this.config.processInfo && this.config.processInfo.heapLimit) {
+        heapLimit = this.config.processInfo.heapLimit;
+      } else {
+        // Fallback to checking V8 flags
+        const v8Flags = process.execArgv || [];
+        const maxOldSpaceSize = v8Flags.find(arg => arg.includes('--max-old-space-size'));
+        
+        if (maxOldSpaceSize) {
+          const sizeMatch = maxOldSpaceSize.match(/--max-old-space-size=(\d+)/);
+          if (sizeMatch) {
+            heapLimit = parseInt(sizeMatch[1]) * 1024 * 1024; // Convert MB to bytes
+          }
         }
-      }
-      
-      // If still not found, use 8GB default
-      if (!heapLimit || heapLimit === 0) {
-        heapLimit = 8 * 1024 * 1024 * 1024; // 8GB in bytes
+        
+        // If still not found, use 8GB default
+        if (!heapLimit || heapLimit === 0) {
+          heapLimit = 8 * 1024 * 1024 * 1024; // 8GB in bytes
+        }
       }
     }
     

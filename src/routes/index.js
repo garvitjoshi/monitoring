@@ -15,6 +15,23 @@ export default function setupRoutes(logStore, cluster = null) {
   router.use('/analytics', setupAnalyticsRoutes(logStore, cluster));
   router.use('/cluster', setupClusterRoutes(logStore, cluster));
   
+  // Add metrics endpoint for frontend compatibility
+  router.get('/metrics', (req, res) => {
+    try {
+      const metrics = logStore.getMetrics();
+      
+      // Add cluster metrics if available
+      if (cluster) {
+        const clusterMetrics = cluster.getClusterMetrics();
+        metrics.cluster = clusterMetrics;
+      }
+      
+      res.json(metrics);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch metrics', message: error.message });
+    }
+  });
+  
   // Setup enhanced routes
   const enhancedRoutes = setupEnhancedRoutes(logStore, cluster);
   router.use('/', enhancedRoutes);
@@ -123,23 +140,6 @@ export default function setupRoutes(logStore, cluster = null) {
       });
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch instances', message: error.message });
-    }
-  });
-
-  // Direct metrics endpoint (for React dashboard compatibility)
-  router.get('/metrics', (req, res) => {
-    try {
-      const metrics = logStore.getMetrics();
-      
-      // Add cluster metrics if available
-      if (cluster) {
-        const clusterMetrics = cluster.getClusterMetrics();
-        metrics.cluster = clusterMetrics;
-      }
-      
-      res.json(metrics);
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch metrics', message: error.message });
     }
   });
 

@@ -25,12 +25,15 @@ export default function setupLogRoutes(logStore, cluster = null) {
       };
 
       let result;
+      let dataSource = 'memory';
       
       // Use MongoDB for complex queries if available
       if (logStore.getLogsFromMongoDB && (options.includeHistorical || options.startDate || options.endDate)) {
         result = await logStore.getLogsFromMongoDB(options);
+        dataSource = 'database';
       } else {
         result = logStore.getLogs(options);
+        dataSource = 'memory';
       }
 
       // Include console logs if requested
@@ -40,22 +43,131 @@ export default function setupLogRoutes(logStore, cluster = null) {
         result.totalConsoleLogs = consoleLogs.length;
       }
 
+      // Add debugging information
+      result.debug = {
+        dataSource,
+        memoryLogs: logStore.memoryLogs?.length || 0,
+        archivedLogs: logStore.archivedLogs?.length || 0,
+        databaseLogs: dataSource === 'database' ? result.total : 'N/A',
+        filters: options
+      };
+
       // Add debugging information if no logs found
       if (result.logs.length === 0) {
-        result.debug = {
-          message: 'No logs found',
-          sources: {
-            memory: logStore.memoryLogs?.length || 0,
-            archive: logStore.archivedLogs?.length || 0,
-            mongodb: logStore.mongoCollection ? 'available' : 'not configured'
-          },
-          filters: options
+        result.debug.message = 'No logs found';
+        result.debug.sources = {
+          memory: logStore.memoryLogs?.length || 0,
+          archive: logStore.archivedLogs?.length || 0,
+          mongodb: logStore.mongoCollection ? 'available' : 'not configured'
         };
       }
 
       res.json(result);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch logs', message: error.message });
+    }
+  });
+
+  // Get database logs only (for debugging discrepancy)
+  router.get('/database', async (req, res) => {
+    try {
+      if (!logStore.getLogsFromMongoDB) {
+        return res.status(400).json({ 
+          error: 'Database not configured',
+          message: 'This endpoint requires MongoDB to be configured'
+        });
+      }
+
+      const options = {
+        limit: parseInt(req.query.limit) || 50,
+        offset: parseInt(req.query.offset) || 0,
+        level: req.query.level,
+        method: req.query.method,
+        status: req.query.status,
+        search: req.query.search,
+        startDate: req.query.startDate,
+        endDate: req.query.endDate,
+        route: req.query.route,
+        sortBy: req.query.sortBy || 'timestamp',
+        sortOrder: req.query.sortOrder || 'desc'
+      };
+
+      const result = await logStore.getLogsFromMongoDB(options);
+
+      // Add database statistics
+      const dbStats = await logStore.getDatabaseStats();
+      result.databaseStats = dbStats;
+
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch database logs', message: error.message });
+    }
+  });
+
+  // Get error logs specifically
+  router.get('/errors', async (req, res) => {
+    try {
+      const options = {
+        limit: parseInt(req.query.limit) || 100,
+        offset: parseInt(req.query.offset) || 0,
+        level: 'error',
+        method: req.query.method,
+        status: req.query.status,
+        search: req.query.search,
+        startDate: req.query.startDate,
+        endDate: req.query.endDate,
+        route: req.query.route,
+        sortBy: req.query.sortBy || 'timestamp',
+        sortOrder: req.query.sortOrder || 'desc',
+        includeHistorical: req.query.includeHistorical === 'true'
+      };
+
+      let result;
+      
+      // Use MongoDB for complex queries if available
+      if (logStore.getLogsFromMongoDB && (options.includeHistorical || options.startDate || options.endDate)) {
+        result = await logStore.getLogsFromMongoDB(options);
+      } else {
+        result = logStore.getLogs(options);
+      }
+
+      // Add error statistics
+      const errorStats = {
+        totalErrors: result.total,
+        errorTypes: {},
+        topErrorRoutes: [],
+        errorRate: 0
+      };
+
+      // Calculate error statistics
+      if (result.logs && result.logs.length > 0) {
+        const errorTypes = {};
+        const routeErrors = {};
+        
+        result.logs.forEach(log => {
+          // Count error types
+          const errorType = log.statusCode >= 500 ? 'server' : 'client';
+          errorTypes[errorType] = (errorTypes[errorType] || 0) + 1;
+          
+          // Count route errors
+          const route = log.path || log.url;
+          if (route) {
+            routeErrors[route] = (routeErrors[route] || 0) + 1;
+          }
+        });
+
+        errorStats.errorTypes = errorTypes;
+        errorStats.topErrorRoutes = Object.entries(routeErrors)
+          .sort(([,a], [,b]) => b - a)
+          .slice(0, 10)
+          .map(([route, count]) => ({ route, count }));
+      }
+
+      result.errorStats = errorStats;
+
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch error logs', message: error.message });
     }
   });
 

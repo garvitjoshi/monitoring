@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FiX, FiCopy, FiDownload, FiTerminal, FiActivity, FiBarChart2, FiInfo } from 'react-icons/fi';
+import { FiX, FiCopy, FiDownload, FiTerminal, FiActivity, FiBarChart2, FiInfo, FiCheck } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { monitoringApi } from '../utils/api';
 
@@ -81,11 +81,12 @@ const RouteTerminal = ({ route, requestId, logs = [] }) => {
 
 const LogDetailModal = ({ log, onClose }) => {
   const [activeTab, setActiveTab] = useState('details');
+  const [copiedCurl, setCopiedCurl] = useState(false);
   const [routeDebugInfo, setRouteDebugInfo] = useState(null);
   const [relatedLogs, setRelatedLogs] = useState([]);
+  const [performanceData, setPerformanceData] = useState(null);
   const [routeTerminalLogs, setRouteTerminalLogs] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [copiedCurl, setCopiedCurl] = useState(false);
 
   // Get route pattern for grouping similar requests
   const getRoutePattern = (url) => {
@@ -168,6 +169,11 @@ const LogDetailModal = ({ log, onClose }) => {
       curl += ` \\\n  -H "Content-Type: application/json"`;
     }
     
+    // Add User-Agent if available
+    if (log.userAgent && !log.headers?.['user-agent']) {
+      curl += ` \\\n  -H "User-Agent: ${log.userAgent}"`;
+    }
+    
     // Add request body
     if (log.requestBody) {
       const bodyStr = typeof log.requestBody === 'string' 
@@ -176,232 +182,327 @@ const LogDetailModal = ({ log, onClose }) => {
       curl += ` \\\n  -d '${bodyStr}'`;
     }
     
+    // Add timing and verbose options for better debugging
+    curl += ` \\\n  -w "\\nResponse Time: %{time_total}s\\nStatus: %{http_code}\\nSize: %{size_download} bytes\\n"`;
+    curl += ` \\\n  -v`;
+    
     return curl;
   };
 
   const copyCurlToClipboard = () => {
-    const curlCommand = generateCurlCommand();
-    navigator.clipboard.writeText(curlCommand).then(() => {
+    const command = generateCurlCommand();
+    
+    navigator.clipboard.writeText(command).then(() => {
       setCopiedCurl(true);
       setTimeout(() => setCopiedCurl(false), 2000);
     });
   };
 
+  const formatResponseTime = (time) => {
+    if (time === null || time === undefined) return 'N/A';
+    if (time < 1000) return `${time}ms`;
+    return `${(time / 1000).toFixed(2)}s`;
+  };
+
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.6)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 9999, // Higher z-index to ensure it's always on top
-      backdropFilter: 'blur(4px)'
-    }}>
+    <>
       <div style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '12px',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-        width: '90vw',
-        maxWidth: '1200px',
-        height: '80vh',
-        maxHeight: '800px',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.6)',
         display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        border: '1px solid rgba(255, 255, 255, 0.2)'
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 9999, // Higher z-index to ensure it's always on top
+        backdropFilter: 'blur(4px)'
       }}>
-        {/* Header */}
         <div style={{
-          padding: '20px 24px',
-          borderBottom: '1px solid #e5e7eb',
+          background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+          borderRadius: '16px',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          width: '95vw',
+          maxWidth: '1400px',
+          height: '85vh',
+          maxHeight: '900px',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          backgroundColor: '#f9fafb'
+          flexDirection: 'column',
+          overflow: 'hidden',
+          border: '2px solid rgba(255, 255, 255, 0.3)',
+          position: 'relative'
         }}>
-          <div>
-            <h2 style={{
-              margin: 0,
-              fontSize: '20px',
-              fontWeight: '600',
-              color: '#111827',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}>
-              <FiInfo size={20} />
-              Request Details
-            </h2>
-            <p style={{
-              margin: '4px 0 0 0',
-              fontSize: '14px',
-              color: '#6b7280',
-              fontFamily: 'monospace'
-            }}>
-              {log.method} {log.url} - {log.statusCode}
-            </p>
-          </div>
+          {/* Animated gradient border overlay */}
+          <div style={{
+            position: 'absolute',
+            top: '2px',
+            left: '2px',
+            right: '2px',
+            bottom: '2px',
+            background: '#ffffff',
+            borderRadius: '14px',
+            zIndex: 1
+          }} />
           
-          <button
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '24px',
-              cursor: 'pointer',
-              color: '#6b7280',
-              padding: '4px',
-              borderRadius: '4px',
+          {/* Content container */}
+          <div style={{
+            position: 'relative',
+            zIndex: 2,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            {/* Header */}
+            <div style={{
+              padding: '20px 24px',
+              borderBottom: '1px solid #e5e7eb',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              width: '32px',
-              height: '32px'
-            }}
-            onMouseEnter={(e) => e.target.style.backgroundColor = '#f3f4f6'}
-            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-          >
-            <FiX />
-          </button>
-        </div>
+              justifyContent: 'space-between',
+              background: 'linear-gradient(135deg, rgb(31 41 55) 0%, rgb(31 41 55) 100%)',
+              borderRadius: '14px 14px 0 0'
+            }}>
+              <div>
+                <h2 style={{
+                  margin: 0,
+                  fontSize: '22px',
+                  fontWeight: '700',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  textShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
+                }}>
+                  <FiInfo size={24} />
+                  Request Details
+                </h2>
+                <p style={{
+                  margin: '6px 0 0 0',
+                  fontSize: '14px',
+                  color: 'rgba(255, 255, 255, 0.9)',
+                  fontFamily: 'monospace',
+                  fontWeight: '500'
+                }}>
+                  {log.method} {log.path || log.url} • {log.statusCode} • {formatResponseTime(log.responseTime)}
+                </p>
+              </div>
+              <button
+                onClick={onClose}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
+              >
+                <FiX size={20} style={{ color: '#ffffff' }} />
+              </button>
+            </div>
 
-        {/* Tab Navigation */}
-        <div style={{
-          display: 'flex',
-          borderBottom: '1px solid #e5e7eb',
-          backgroundColor: '#ffffff'
-        }}>
-          {[
-            { id: 'details', label: 'Details', icon: FiInfo },
-            { id: 'debug', label: 'Debug', icon: FiActivity },
-            { id: 'related', label: 'Related Logs', icon: FiBarChart2 },
-            { id: 'performance', label: 'Performance', icon: FiActivity },
-            { id: 'terminal', label: 'Terminal', icon: FiTerminal }
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                flex: 1,
-                padding: '12px 16px',
-                border: 'none',
-                background: activeTab === tab.id ? '#f3f4f6' : 'transparent',
-                color: activeTab === tab.id ? '#111827' : '#6b7280',
-                cursor: 'pointer',
-                fontSize: '14px',
-                fontWeight: activeTab === tab.id ? '500' : '400',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                borderBottom: activeTab === tab.id ? '2px solid #3b82f6' : 'none'
-              }}
-            >
-              <tab.icon size={16} />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab Content */}
-        <div style={{
-          flex: 1,
-          overflow: 'auto',
-          padding: '24px'
-        }}>
-          {loading ? (
+            {/* Tab Navigation */}
             <div style={{
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '200px',
-              color: '#6b7280'
+              borderBottom: '1px solid #e5e7eb',
+              backgroundColor: '#ffffff'
             }}>
-              Loading...
+              {[
+                { id: 'details', label: 'Details', icon: FiInfo },
+                { id: 'debug', label: 'Debug', icon: FiActivity },
+                { id: 'related', label: 'Related Logs', icon: FiBarChart2 },
+                { id: 'performance', label: 'Performance', icon: FiActivity },
+                { id: 'terminal', label: 'Terminal', icon: FiTerminal }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    flex: 1,
+                    padding: '12px 16px',
+                    border: 'none',
+                    background: activeTab === tab.id ? '#f3f4f6' : 'transparent',
+                    color: activeTab === tab.id ? '#111827' : '#6b7280',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    fontWeight: activeTab === tab.id ? '500' : '400',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    borderBottom: activeTab === tab.id ? '2px solid #3b82f6' : 'none'
+                  }}
+                >
+                  <tab.icon size={16} />
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          ) : (
-            <>
-              {activeTab === 'details' && renderDetailsTab()}
-              {activeTab === 'debug' && renderRouteDebugTab()}
-              {activeTab === 'related' && renderRelatedLogsTab()}
-              {activeTab === 'performance' && renderPerformanceTab()}
-              {activeTab === 'terminal' && renderTerminalTab()}
-            </>
-          )}
+
+            {/* Tab Content */}
+            <div style={{
+              flex: 1,
+              overflow: 'auto',
+              padding: '24px'
+            }}>
+              {loading ? (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  height: '200px',
+                  color: '#6b7280'
+                }}>
+                  Loading...
+                </div>
+              ) : (
+                <>
+                  {activeTab === 'details' && renderDetailsTab()}
+                  {activeTab === 'debug' && renderRouteDebugTab()}
+                  {activeTab === 'related' && renderRelatedLogsTab()}
+                  {activeTab === 'performance' && renderPerformanceTab()}
+                  {activeTab === 'terminal' && renderTerminalTab()}
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 
   function renderDetailsTab() {
     return (
-      <div>
-        <div style={{ marginBottom: '24px' }}>
-          <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>
-            Request Information
-          </h3>
-          
+      <div style={{ 
+        display: 'grid', 
+        gridTemplateColumns: '30% 70%', 
+        gap: '24px',
+        height: '100%',
+        overflow: 'auto'
+      }}>
+        {/* Left Column - 30% */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Request Information */}
           <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '16px',
-            marginBottom: '24px'
+            background: '#ffffff',
+            borderRadius: '12px',
+            padding: '20px',
+            color: '#374151',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+            border: '1px solid #e5e7eb'
           }}>
-            <div style={{
-              padding: '16px',
-              backgroundColor: '#f9fafb',
-              borderRadius: '8px',
-              border: '1px solid #e5e7eb'
-            }}>
-              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
-                Basic Info
-              </h4>
-              <div style={{ fontSize: '13px', lineHeight: '1.5' }}>
-                <div><strong>Method:</strong> {log.method}</div>
-                <div><strong>URL:</strong> {log.url}</div>
-                <div><strong>Status:</strong> 
-                  <span style={{ color: getStatusColor(log.statusCode), fontWeight: '600' }}>
-                    {log.statusCode}
-                  </span>
-                </div>
-                <div><strong>Response Time:</strong> {log.responseTime || 0}ms</div>
-                <div><strong>Timestamp:</strong> {format(new Date(log.timestamp), 'yyyy-MM-dd HH:mm:ss.SSS')}</div>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px', color: '#374151' }}>
+              <FiInfo size={20} />
+              Request Information
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px', fontSize: '14px' }}>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>Method:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', color: '#374151' }}>{log.method}</div>
               </div>
-            </div>
-
-            <div style={{
-              padding: '16px',
-              backgroundColor: '#f9fafb',
-              borderRadius: '8px',
-              border: '1px solid #e5e7eb'
-            }}>
-              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
-                Headers
-              </h4>
-              <div style={{ fontSize: '13px', lineHeight: '1.5', maxHeight: '150px', overflowY: 'auto' }}>
-                {log.headers ? (
-                  Object.entries(log.headers).map(([key, value]) => (
-                    <div key={key} style={{ marginBottom: '4px' }}>
-                      <strong>{key}:</strong> {String(value)}
-                    </div>
-                  ))
-                ) : (
-                  <div style={{ color: '#6b7280', fontStyle: 'italic' }}>No headers</div>
-                )}
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>Status:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', color: getStatusColor(log.statusCode) }}>{log.statusCode}</div>
+              </div>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>Response Time:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', color: '#374151' }}>{formatResponseTime(log.responseTime)}</div>
+              </div>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>Timestamp:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', fontSize: '12px', color: '#374151' }}>{format(new Date(log.timestamp), 'MMM dd, yyyy HH:mm:ss')}</div>
               </div>
             </div>
           </div>
 
+          {/* Headers */}
+          <div style={{
+            background: '#ffffff',
+            borderRadius: '12px',
+            padding: '20px',
+            border: '1px solid #e5e7eb',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
+          }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600', color: '#374151', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <FiActivity size={20} />
+              Request Headers
+            </h3>
+            <div style={{ maxHeight: '200px', overflow: 'auto' }}>
+              {log.headers ? (
+                Object.entries(log.headers).map(([key, value]) => (
+                  <div key={key} style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    padding: '8px 0', 
+                    borderBottom: '1px solid #f3f4f6',
+                    fontSize: '13px'
+                  }}>
+                    <span style={{ fontWeight: '500', color: '#374151' }}>{key}:</span>
+                    <span style={{ color: '#6b7280', fontFamily: 'monospace', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{value}</span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ color: '#6b7280', fontStyle: 'italic' }}>No headers available</div>
+              )}
+            </div>
+          </div>
+
+          {/* Response Information */}
+          <div style={{
+            background: '#ffffff',
+            borderRadius: '12px',
+            padding: '20px',
+            color: '#374151',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+            border: '1px solid #e5e7eb'
+          }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px', color: '#374151' }}>
+              <FiCheck size={20} />
+              Response Information
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px', fontSize: '14px' }}>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>IP Address:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', fontFamily: 'monospace', color: '#374151', fontSize: '12px' }}>{log.ip || 'N/A'}</div>
+              </div>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>User Agent:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', fontSize: '11px', wordBreak: 'break-word', color: '#374151' }}>{log.userAgent || 'N/A'}</div>
+              </div>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>Content Length:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', color: '#374151' }}>{log.contentLength || 'N/A'}</div>
+              </div>
+              <div>
+                <span style={{ fontWeight: '500', color: '#6b7280' }}>Instance ID:</span>
+                <div style={{ fontWeight: '600', marginTop: '4px', fontFamily: 'monospace', color: '#374151', fontSize: '12px' }}>{log.instanceId || 'N/A'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column - 70% */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Request Body */}
           {log.requestBody && (
-            <div style={{ marginBottom: '24px' }}>
-              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+            <div style={{
+              background: '#ffffff',
+              borderRadius: '12px',
+              padding: '20px',
+              border: '1px solid #e5e7eb',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+              flex: 1
+            }}>
+              <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600', color: '#374151', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FiActivity size={20} />
                 Request Body
-              </h4>
+              </h3>
               <pre style={{
                 backgroundColor: '#1f2937',
                 color: '#f9fafb',
@@ -409,7 +510,9 @@ const LogDetailModal = ({ log, onClose }) => {
                 borderRadius: '6px',
                 fontSize: '12px',
                 overflow: 'auto',
-                maxHeight: '200px'
+                maxHeight: '200px',
+                whiteSpace: 'pre-wrap',
+                wordWrap: 'break-word'
               }}>
                 {typeof log.requestBody === 'string' 
                   ? log.requestBody 
@@ -421,10 +524,18 @@ const LogDetailModal = ({ log, onClose }) => {
 
           {/* Response Body */}
           {log.responseBody && (
-            <div style={{ marginBottom: '24px' }}>
-              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+            <div style={{
+              background: '#ffffff',
+              borderRadius: '12px',
+              padding: '20px',
+              border: '1px solid #e5e7eb',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+              flex: 1
+            }}>
+              <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600', color: '#374151', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FiActivity size={20} />
                 Response Body
-              </h4>
+              </h3>
               <pre style={{
                 backgroundColor: '#1f2937',
                 color: '#f9fafb',
@@ -432,7 +543,9 @@ const LogDetailModal = ({ log, onClose }) => {
                 borderRadius: '6px',
                 fontSize: '12px',
                 overflow: 'auto',
-                maxHeight: '200px'
+                maxHeight: '200px',
+                whiteSpace: 'pre-wrap',
+                wordWrap: 'break-word'
               }}>
                 {typeof log.responseBody === 'string' 
                   ? log.responseBody 
@@ -443,48 +556,99 @@ const LogDetailModal = ({ log, onClose }) => {
           )}
 
           {/* cURL Command */}
-          <div>
+          <div style={{
+            background: '#ffffff',
+            borderRadius: '12px',
+            padding: '20px',
+            border: '1px solid #e5e7eb',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+            flex: 1
+          }}>
             <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginBottom: '8px'
+              marginBottom: '12px'
             }}>
-              <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#374151', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FiTerminal size={20} />
                 cURL Command
-              </h4>
-              <button
-                onClick={copyCurlToClipboard}
-                style={{
+              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {/* Request Info */}
+                <div style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  border: '1px solid #d1d5db',
-                  borderRadius: '4px',
-                  backgroundColor: copiedCurl ? '#10b981' : '#ffffff',
-                  color: copiedCurl ? '#ffffff' : '#374151',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: '500'
-                }}
-              >
-                <FiCopy size={14} />
-                {copiedCurl ? 'Copied!' : 'Copy'}
-              </button>
+                  gap: '4px',
+                  fontSize: '11px',
+                  color: '#6b7280',
+                  background: '#f3f4f6',
+                  padding: '2px 6px',
+                  borderRadius: '4px'
+                }}>
+                  <span>⏱️ {log.responseTime || 0}ms</span>
+                  <span>|</span>
+                  <span style={{ color: getStatusColor(log.statusCode) }}>
+                    {log.statusCode}
+                  </span>
+                  <span>|</span>
+                  <span>{log.requestBody ? `${JSON.stringify(log.requestBody).length}B` : '0B'}</span>
+                </div>
+                <button
+                  onClick={copyCurlToClipboard}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '4px',
+                    backgroundColor: copiedCurl ? '#10b981' : '#ffffff',
+                    color: copiedCurl ? '#ffffff' : '#374151',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    fontWeight: '500'
+                  }}
+                >
+                  <FiCopy size={14} />
+                  {copiedCurl ? 'Copied!' : 'Copy'}
+                </button>
+              </div>
             </div>
             <pre style={{
-              backgroundColor: '#f9fafb',
-              border: '1px solid #e5e7eb',
+              backgroundColor: '#1f2937',
+              color: '#f9fafb',
               padding: '12px',
               borderRadius: '6px',
               fontSize: '12px',
               overflow: 'auto',
-              maxHeight: '150px',
-              fontFamily: 'monospace'
+              maxHeight: '200px',
+              fontFamily: 'monospace',
+              border: '1px solid #374151',
+              whiteSpace: 'pre-wrap',
+              wordWrap: 'break-word'
             }}>
               {generateCurlCommand()}
             </pre>
+            {/* Additional Options */}
+            <div style={{
+              marginTop: '8px',
+              fontSize: '11px',
+              color: '#6b7280',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '8px'
+            }}>
+              <span style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>
+                💡 Add <code style={{ background: '#e5e7eb', padding: '1px 3px', borderRadius: '2px' }}>-v</code> for verbose output
+              </span>
+              <span style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>
+                💡 Add <code style={{ background: '#e5e7eb', padding: '1px 3px', borderRadius: '2px' }}>-i</code> to see response headers
+              </span>
+              <span style={{ background: '#f3f4f6', padding: '2px 6px', borderRadius: '4px' }}>
+                💡 Add <code style={{ background: '#e5e7eb', padding: '1px 3px', borderRadius: '2px' }}>-w "@-"</code> for timing info
+              </span>
+            </div>
           </div>
         </div>
       </div>

@@ -12,7 +12,8 @@ import {
   FiCheck,
   FiCalendar,
   FiChevronUp,
-  FiChevronDown
+  FiChevronDown,
+  FiDatabase
 } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { monitoringApi } from '../utils/api';
@@ -28,13 +29,16 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
     status: '',
     startDate: '',
     endDate: '',
-    limit: 50
+    limit: 1000  // Increased from 50 to 1000
   });
   const [sortConfig, setSortConfig] = useState({
     key: 'timestamp',
     direction: 'desc'
   });
   const [realTimeEnabled, setRealTimeEnabled] = useState(true);
+  const [offset, setOffset] = useState(0); // Add pagination offset
+  const [hasMore, setHasMore] = useState(true); // Track if more logs are available
+  const [showErrorsOnly, setShowErrorsOnly] = useState(false); // Toggle for error logs only
   const eventSourceRef = useRef(null);
   const refreshTimeoutRef = useRef(null);
   const fetchingRef = useRef(false);
@@ -56,7 +60,7 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
       : <FiChevronDown size={14} style={{ color: '#ef4444' }} />;
   };
 
-  const fetchLogs = useCallback(async () => {
+  const fetchLogs = useCallback(async (isLoadMore = false) => {
     if (fetchingRef.current) return;
     
     fetchingRef.current = true;
@@ -67,20 +71,40 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
         ...filters,
         sortBy: sortConfig.key,
         sortOrder: sortConfig.direction,
+        offset: isLoadMore ? offset : 0, // Use offset for pagination
         ...(selectedInstance !== 'all' && isLevel3Monitoring ? { instanceId: selectedInstance } : {})
       };
       
-      const result = await monitoringApi.getLogs(params);
+      // Use error logs endpoint if showErrorsOnly is true
+      const endpoint = showErrorsOnly ? '/logs/errors' : '/logs';
+      const result = await monitoringApi.getLogs(params, endpoint);
       
-      setLogs(result.logs || []);
+      if (isLoadMore) {
+        // Append new logs to existing ones
+        setLogs(prev => [...prev, ...(result.logs || [])]);
+        setOffset(prev => prev + (result.logs?.length || 0));
+      } else {
+        // Replace logs for new searches/filters
+        setLogs(result.logs || []);
+        setOffset(result.logs?.length || 0);
+      }
+      
       setTotal(result.total || 0);
+      setHasMore(result.hasMore !== false); // Check if more logs are available
     } catch (error) {
       console.error('Error fetching logs:', error);
     } finally {
       setLoading(false);
       fetchingRef.current = false;
     }
-  }, [filters, sortConfig, selectedInstance, isLevel3Monitoring]);
+  }, [filters, sortConfig, selectedInstance, isLevel3Monitoring, offset, showErrorsOnly]);
+
+  // Load more logs function
+  const loadMore = () => {
+    if (!loading && hasMore) {
+      fetchLogs(true);
+    }
+  };
 
   useEffect(() => {
     fetchLogs();
@@ -110,8 +134,10 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
       status: '',
       startDate: '',
       endDate: '',
-      limit: 50
+      limit: 1000
     });
+    setOffset(0); // Reset pagination
+    setHasMore(true); // Reset hasMore flag
   };
 
   const handleExport = async (format) => {
@@ -217,18 +243,24 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
       }}
     >
       <div className="card-header">
-        <h3>
-          <FiMonitor size={20} />
-          Application Logs
+        <h3 style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between',
+          margin: 0
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <FiMonitor size={20} />
+            Application Logs
+          </div>
           <span style={{ 
             background: '#f3f4f6', 
             color: '#6b7280', 
             padding: '2px 8px', 
             borderRadius: '12px', 
-            fontSize: '0.75rem',
-            marginLeft: 'auto'
+            fontSize: '0.75rem'
           }}>
-            Total Logs: {total}
+            Total Logs: {total} {logs.debug?.dataSource && `(${logs.debug.dataSource})`}
           </span>
         </h3>
       </div>
@@ -314,7 +346,105 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
             <FiFilter size={14} />
             Clear
           </button>
+          
+          <button 
+            className={`btn ${showErrorsOnly ? 'btn-danger' : 'btn-secondary'}`}
+            onClick={() => {
+              setShowErrorsOnly(!showErrorsOnly);
+              setOffset(0); // Reset pagination when switching
+              setHasMore(true);
+            }}
+            title="Show only error logs"
+          >
+            <FiAlertTriangle size={14} />
+            {showErrorsOnly ? 'All Logs' : 'Errors Only'}
+          </button>
+          
+          <button 
+            className="btn btn-secondary"
+            onClick={() => {
+              // Filter out console and monitoring logs from current view
+              const filteredLogs = logs.filter(log => {
+                const url = log.url || log.path || '';
+                const excludedRoutes = ['/monitoring', '/console', '/health', '/ping', '/favicon.ico', '/robots.txt'];
+                return !excludedRoutes.some(route => url.startsWith(route) || url.includes(route));
+              });
+              setLogs(filteredLogs);
+              setTotal(filteredLogs.length);
+            }}
+            title="Remove console and monitoring logs from current view"
+          >
+            <FiFilter size={14} />
+            Clean Console
+          </button>
         </div>
+
+        {/* Debug Information */}
+        {logs.debug && (
+          <div style={{ 
+            background: '#f8fafc', 
+            border: '1px solid #e2e8f0', 
+            borderRadius: '8px', 
+            padding: '12px', 
+            marginBottom: '16px',
+            fontSize: '0.875rem',
+            color: '#64748b'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span><strong>Debug Info:</strong></span>
+              <span>Source: {logs.debug.dataSource}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
+              <span>Memory: {logs.debug.memoryLogs}</span>
+              <span>Archive: {logs.debug.archivedLogs}</span>
+              <span>Database: {logs.debug.databaseLogs}</span>
+            </div>
+            {logs.debug.dataSource === 'memory' && logs.debug.databaseLogs !== 'N/A' && (
+              <div style={{ marginTop: '8px', color: '#ef4444', fontSize: '0.75rem' }}>
+                ⚠️ Showing memory logs ({logs.debug.memoryLogs + logs.debug.archivedLogs}) instead of database logs ({logs.debug.databaseLogs})
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Error Statistics */}
+        {showErrorsOnly && logs.errorStats && (
+          <div style={{ 
+            background: '#fef2f2', 
+            border: '1px solid #fecaca', 
+            borderRadius: '8px', 
+            padding: '12px', 
+            marginBottom: '16px',
+            fontSize: '0.875rem'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontWeight: '600', color: '#dc2626' }}>🚨 Error Statistics</span>
+              <span style={{ color: '#dc2626' }}>Total Errors: {logs.errorStats.totalErrors}</span>
+            </div>
+            <div style={{ display: 'flex', gap: '16px', marginBottom: '8px' }}>
+              <span>Server Errors: {logs.errorStats.errorTypes.server || 0}</span>
+              <span>Client Errors: {logs.errorStats.errorTypes.client || 0}</span>
+            </div>
+            {logs.errorStats.topErrorRoutes && logs.errorStats.topErrorRoutes.length > 0 && (
+              <div style={{ marginTop: '8px' }}>
+                <span style={{ fontWeight: '500', color: '#dc2626' }}>Top Error Routes:</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+                  {logs.errorStats.topErrorRoutes.slice(0, 5).map((route, index) => (
+                    <span key={index} style={{
+                      background: '#fee2e2',
+                      color: '#dc2626',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      fontSize: '0.75rem'
+                    }}>
+                      {route.route}: {route.count}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Instance Indicator */}
         {isLevel3Monitoring && (
@@ -606,6 +736,66 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, curr
             </tbody>
           </table>
         </div>
+        
+        {/* Load More Button */}
+        {hasMore && logs.length > 0 && (
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'center', 
+            marginTop: '16px',
+            padding: '16px'
+          }}>
+            <button
+              onClick={loadMore}
+              disabled={loading}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 16px',
+                border: '1px solid #d1d5db',
+                borderRadius: '6px',
+                backgroundColor: loading ? '#f3f4f6' : '#ffffff',
+                color: loading ? '#9ca3af' : '#374151',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                fontSize: '14px',
+                fontWeight: '500',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              {loading ? (
+                <>
+                  <div style={{ 
+                    width: '16px', 
+                    height: '16px', 
+                    border: '2px solid #d1d5db', 
+                    borderTop: '2px solid #3b82f6', 
+                    borderRadius: '50%', 
+                    animation: 'spin 1s linear infinite' 
+                  }} />
+                  Loading...
+                </>
+              ) : (
+                <>
+                  <FiDownload size={16} />
+                  Load More Logs ({total - logs.length} remaining)
+                </>
+              )}
+            </button>
+          </div>
+        )}
+        
+        {/* No more logs message */}
+        {!hasMore && logs.length > 0 && (
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '16px', 
+            color: '#6b7280', 
+            fontSize: '14px' 
+          }}>
+            No more logs to load
+          </div>
+        )}
       </div>
     </div>
   );

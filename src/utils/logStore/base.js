@@ -15,30 +15,27 @@ export class BaseLogStore extends EventEmitter {
   constructor(options = {}) {
     super();
     
-    // Core configuration with defaults
     this.config = {
-      // Memory settings
       maxMemoryLogs: options.maxMemoryLogs || 1000,
-      maxArchiveLogs: options.maxArchiveLogs || 10000,
-      
-      // Persistence settings
-      enablePersistence: options.enablePersistence ?? true,
-      persistenceDir: options.persistenceDir || './logs/monitoring',
-      flushInterval: options.flushInterval || 30000, // 30 seconds
-      
-      // Distributed settings
-      enableDistributed: options.enableDistributed ?? false,
-      redisUrl: options.redisUrl,
-      instanceId: options.instanceId || `instance-${Math.random().toString(36).substr(2, 9)}`,
-      
-      // Performance settings
-      enableCompression: options.enableCompression ?? false,
-      enableSampling: options.enableSampling ?? false,
-      samplingRate: options.samplingRate || 0.1, // 10% sampling for high traffic
-      
-      // Database settings
-      database: options.database, // { type: 'mongodb', url: 'mongodb://localhost:27017', database: 'monitoring' }
-      
+      maxArchiveLogs: options.maxArchiveLogs || 5000,
+      enableSampling: options.enableSampling || false,
+      samplingRate: options.samplingRate || 1.0,
+      enablePersistence: options.enablePersistence || false,
+      instanceId: options.instanceId || 'default',
+      projectName: options.projectName || 'monitoring',
+      level: options.level || 'level2',
+      // Route filtering configuration
+      filterMonitoringRoutes: options.filterMonitoringRoutes !== false, // Default: true
+      filterConsoleRoutes: options.filterConsoleRoutes !== false, // Default: true
+      filterHealthRoutes: options.filterHealthRoutes !== false, // Default: true
+      excludedRoutes: options.excludedRoutes || [
+        '/monitoring',
+        '/console',
+        '/ping',
+        '/favicon.ico',
+        '/robots.txt'
+      ],
+      forceMongoDBOnly: options.forceMongoDBOnly || false, // New flag for MongoDB-only mode
       ...options
     };
 
@@ -52,33 +49,49 @@ export class BaseLogStore extends EventEmitter {
   }
 
   /**
-   * Initialize the base log store
-   * This method will be overridden by child classes
+   * Initialize the log store
    */
   async initialize() {
     try {
-      console.log(`🚀 Base LogStore initialized:
-        📋 Memory: ${this.config.maxMemoryLogs} logs
-        💾 Archive: ${this.config.maxArchiveLogs} logs  
-        🔄 Persistence: ${this.config.enablePersistence ? 'ON' : 'OFF'}
-        🌐 Distributed: ${this.config.enableDistributed ? 'ON' : 'OFF'}
-        🗄️ Database: ${this.config.database ? this.config.database.type.toUpperCase() : 'OFF'}
-        📊 Sampling: ${this.config.enableSampling ? `${this.config.samplingRate * 100}%` : 'OFF'}`);
+      console.log('🔧 Initializing Base LogStore...');
       
+      // If forceMongoDBOnly is true, disable file persistence
+      if (this.config.forceMongoDBOnly) {
+        console.log('🗄️ Force MongoDB-only mode: Disabling file persistence');
+        this.config.enablePersistence = false;
+      }
+      
+      // Initialize metrics
+      this.metrics = this.initializeMetrics();
+      
+      // Clean up any existing excluded logs
+      this.cleanupExcludedLogs();
+      
+      console.log('✅ Base LogStore initialized successfully');
     } catch (error) {
       console.error('❌ Failed to initialize Base LogStore:', error);
-      // Fallback to memory-only mode
-      this.config.enablePersistence = false;
-      this.config.enableDistributed = false;
-      this.config.database = null;
+      throw error;
     }
   }
 
   /**
-   * Add a log entry (base implementation)
-   * This method will be extended by child classes
+   * Add log entry to the store
    */
   addLog(logEntry) {
+    // Filter out unwanted routes based on configuration
+    const url = logEntry.url || logEntry.path || '';
+    
+    // Check if route should be excluded
+    const shouldExclude = this.config.excludedRoutes.some(excludedRoute => 
+      url.startsWith(excludedRoute) || url.includes(excludedRoute)
+    );
+    
+    // Skip excluded routes
+    if (shouldExclude) {
+      console.log(`🚫 [Route Filter] Skipping log: ${logEntry.method} ${url} (excluded route)`);
+      return; // Don't log these routes
+    }
+
     // Apply sampling for high-traffic scenarios
     if (this.config.enableSampling && Math.random() > this.config.samplingRate) {
       // Log sampling activity occasionally (1% of skipped logs to avoid spam)
@@ -117,6 +130,39 @@ export class BaseLogStore extends EventEmitter {
   }
 
   /**
+   * Clean up existing console and monitoring logs
+   */
+  cleanupExcludedLogs() {
+    const originalMemoryLength = this.memoryLogs.length;
+    const originalArchiveLength = this.archivedLogs.length;
+    
+    // Clean memory logs
+    this.memoryLogs = this.memoryLogs.filter(log => {
+      const url = log.url || log.path || '';
+      const isExcludedRoute = this.config.excludedRoutes.some(excludedRoute => 
+        url.startsWith(excludedRoute) || url.includes(excludedRoute)
+      );
+      return !isExcludedRoute;
+    });
+    
+    // Clean archived logs
+    this.archivedLogs = this.archivedLogs.filter(log => {
+      const url = log.url || log.path || '';
+      const isExcludedRoute = this.config.excludedRoutes.some(excludedRoute => 
+        url.startsWith(excludedRoute) || url.includes(excludedRoute)
+      );
+      return !isExcludedRoute;
+    });
+    
+    const cleanedMemory = originalMemoryLength - this.memoryLogs.length;
+    const cleanedArchive = originalArchiveLength - this.archivedLogs.length;
+    
+    if (cleanedMemory > 0 || cleanedArchive > 0) {
+      console.log(`🧹 [Cleanup] Removed ${cleanedMemory} memory logs and ${cleanedArchive} archived logs (excluded routes)`);
+    }
+  }
+
+  /**
    * Get logs with filtering (base implementation)
    */
   getLogs(options = {}) {
@@ -144,6 +190,15 @@ export class BaseLogStore extends EventEmitter {
 
     // Apply filters
     let filteredLogs = [...allLogs];
+
+    // Filter out console and monitoring routes from results
+    filteredLogs = filteredLogs.filter(log => {
+      const url = log.url || log.path || '';
+      const isExcludedRoute = this.config.excludedRoutes.some(excludedRoute => 
+        url.startsWith(excludedRoute) || url.includes(excludedRoute)
+      );
+      return !isExcludedRoute;
+    });
 
     if (level) {
       filteredLogs = filteredLogs.filter(log => log.level === level);
@@ -349,6 +404,73 @@ export class BaseLogStore extends EventEmitter {
     // Basic metrics
     this.metrics.totalRequests++;
     
+    // Track HTTP methods
+    if (logEntry.method) {
+      const method = logEntry.method.toUpperCase();
+      if (!this.metrics.requests[method]) {
+        this.metrics.requests[method] = 0;
+      }
+      this.metrics.requests[method]++;
+    }
+    
+    // Track status codes
+    if (logEntry.statusCode) {
+      const statusCode = logEntry.statusCode;
+      if (!this.metrics.statusCodes[statusCode]) {
+        this.metrics.statusCodes[statusCode] = 0;
+      }
+      this.metrics.statusCodes[statusCode]++;
+      
+      // Track status code groups
+      const statusGroup = Math.floor(statusCode / 100) + 'xx';
+      if (!this.metrics.statusCodeGroups[statusGroup]) {
+        this.metrics.statusCodeGroups[statusGroup] = 0;
+      }
+      this.metrics.statusCodeGroups[statusGroup]++;
+      
+      // Track errors and success
+      if (statusCode >= 400) {
+        this.metrics.totalErrors++;
+      } else if (statusCode >= 200 && statusCode < 300) {
+        this.metrics.totalSuccess++;
+      }
+    }
+    
+    // Track routes
+    if (logEntry.url || logEntry.path) {
+      const route = logEntry.url || logEntry.path;
+      if (!this.metrics.routes[route]) {
+        this.metrics.routes[route] = 0;
+      }
+      this.metrics.routes[route]++;
+    }
+    
+    // Track response time
+    if (logEntry.responseTime) {
+      const responseTime = logEntry.responseTime;
+      this.metrics.averageResponseTime = 
+        (this.metrics.averageResponseTime * (this.metrics.totalRequests - 1) + responseTime) / this.metrics.totalRequests;
+      
+      this.metrics.minResponseTime = Math.min(this.metrics.minResponseTime, responseTime);
+      this.metrics.maxResponseTime = Math.max(this.metrics.maxResponseTime, responseTime);
+    }
+    
+    // Track user agents
+    if (logEntry.userAgent) {
+      if (!this.metrics.userAgents[logEntry.userAgent]) {
+        this.metrics.userAgents[logEntry.userAgent] = 0;
+      }
+      this.metrics.userAgents[logEntry.userAgent]++;
+    }
+    
+    // Track IP addresses
+    if (logEntry.ip) {
+      if (!this.metrics.ipAddresses[logEntry.ip]) {
+        this.metrics.ipAddresses[logEntry.ip] = 0;
+      }
+      this.metrics.ipAddresses[logEntry.ip]++;
+    }
+    
     // Update last updated timestamp
     this.metrics.lastUpdated = new Date().toISOString();
   }
@@ -357,10 +479,18 @@ export class BaseLogStore extends EventEmitter {
    * Get metrics (base implementation)
    */
   getMetrics() {
+    // Convert routes object to top routes array for dashboard
+    const topRoutes = Object.entries(this.metrics.routes || {})
+      .map(([route, count]) => ({ route, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10); // Top 10 routes
+    
     return {
       ...this.metrics,
       uptime: Date.now() - new Date(this.metrics.startTime).getTime(),
       memoryUsage: process.memoryUsage(),
+      // Add topRoutes for dashboard
+      topRoutes: topRoutes,
       storage: {
         memoryLogs: this.memoryLogs.length,
         archivedLogs: this.archivedLogs.length,

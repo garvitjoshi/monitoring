@@ -92,24 +92,30 @@ class MonitoringAPI {
     return response.json();
   }
 
-  async getLogs(params = {}) {
+  async getLogs(params = {}, customEndpoint = null) {
     if (!this.routes || !this.routes.logs) {
       // Logs route not configured, returning empty result
       return { logs: [], total: 0 };
     }
     
-    const searchParams = new URLSearchParams();
+    const endpoint = customEndpoint || this.routes.logs;
+    const queryParams = new URLSearchParams();
     
+    // Add all parameters to query string
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
-        searchParams.append(key, value);
+        queryParams.append(key, value);
       }
     });
-
-    const query = searchParams.toString();
-    const endpoint = query ? `${this.routes.logs}?${query}` : this.routes.logs;
     
-    return this.request(endpoint);
+    const url = queryParams.toString() ? `${endpoint}?${queryParams.toString()}` : endpoint;
+    
+    try {
+      return await this.request(url);
+    } catch (error) {
+      console.error('Failed to fetch logs:', error);
+      return { logs: [], total: 0, error: error.message };
+    }
   }
 
   async getLogById(id) {

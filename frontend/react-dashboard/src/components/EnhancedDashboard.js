@@ -624,46 +624,74 @@ const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitori
         <div className="card-content">
           <div className="metrics-grid">
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Requests This Minute</h4>
-                <div className="metric-value">
-                  {realTimeAnalytics?.requestsThisMinute || 0}
-                </div>
-                <div className="metric-status ok">Live</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }} />
+              <h3>
+                <FiActivity size={20} />
+                Requests This Minute
+              </h3>
+              <div className="metric-value">
+                {realTimeAnalytics?.requestsThisMinute || 0}
+              </div>
+              <div className="metric-label">
+                Current Requests
+              </div>
+              <div className="metric-trend">
+                <FiTrendingUp size={16} />
+                <span>Live monitoring</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Errors This Minute</h4>
-                <div className="metric-value">
-                  {realTimeAnalytics?.errorsThisMinute || 0}
-                </div>
-                <div className="metric-status warning">Monitoring</div>
+              <div className="metric-card-gradient" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }} />
+              <h3>
+                <FiAlertTriangle size={20} />
+                Errors This Minute
+              </h3>
+              <div className="metric-value">
+                {realTimeAnalytics?.errorsThisMinute || 0}
+              </div>
+              <div className="metric-label">
+                Current Errors
+              </div>
+              <div className="metric-trend">
+                <FiAlertTriangle size={16} />
+                <span>Error monitoring</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Error Rate</h4>
-                <div className="metric-value">
-                  {realTimeAnalytics?.errorRate ? `${(realTimeAnalytics.errorRate * 100).toFixed(2)}%` : '0%'}
-                </div>
-                <div className={`metric-status ${realTimeAnalytics?.errorRate > 0.05 ? 'error' : 'ok'}`}>
-                  {realTimeAnalytics?.errorRate > 0.05 ? 'High' : 'Low'}
-                </div>
+              <div className="metric-card-gradient" style={{ background: realTimeAnalytics?.errorRate > 0.05 ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }} />
+              <h3>
+                <FiBarChart2 size={20} />
+                Error Rate
+              </h3>
+              <div className="metric-value">
+                {realTimeAnalytics?.errorRate ? `${(realTimeAnalytics.errorRate * 100).toFixed(2)}%` : '0%'}
+              </div>
+              <div className="metric-label">
+                Error Percentage
+              </div>
+              <div className="metric-trend">
+                <FiBarChart2 size={16} />
+                <span>{realTimeAnalytics?.errorRate > 0.05 ? 'High' : 'Low'} error rate</span>
               </div>
             </div>
             
             <div className="metric-card">
-              <div className="metric-card-gradient">
-                <h4 className="metric-label">Avg Response Time</h4>
-                <div className="metric-value">
-                  {realTimeAnalytics?.averageResponseTime ? `${realTimeAnalytics.averageResponseTime.toFixed(2)}ms` : '0ms'}
-                </div>
-                <div className={`metric-status ${realTimeAnalytics?.averageResponseTime > 1000 ? 'warning' : 'ok'}`}>
-                  {realTimeAnalytics?.averageResponseTime > 1000 ? 'Slow' : 'Fast'}
-                </div>
+              <div className="metric-card-gradient" style={{ background: realTimeAnalytics?.averageResponseTime > 1000 ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }} />
+              <h3>
+                <FiClock size={20} />
+                Avg Response Time
+              </h3>
+              <div className="metric-value">
+                {realTimeAnalytics?.averageResponseTime ? `${realTimeAnalytics.averageResponseTime.toFixed(2)}ms` : '0ms'}
+              </div>
+              <div className="metric-label">
+                Response Time
+              </div>
+              <div className="metric-trend">
+                <FiClock size={16} />
+                <span>{realTimeAnalytics?.averageResponseTime > 1000 ? 'Slow' : 'Fast'} response</span>
               </div>
             </div>
           </div>

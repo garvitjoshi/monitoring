@@ -14,7 +14,33 @@ import { MetricsLogStore } from './metrics.js';
  */
 export class LogStore extends MetricsLogStore {
   constructor(options = {}) {
-    super(options);
+    super();
+    
+    this.config = {
+      maxMemoryLogs: options.maxMemoryLogs || 1000,
+      maxArchiveLogs: options.maxArchiveLogs || 5000,
+      enableSampling: options.enableSampling || false,
+      samplingRate: options.samplingRate || 1.0,
+      enablePersistence: options.enablePersistence || false,
+      instanceId: options.instanceId || 'default',
+      projectName: options.projectName || 'monitoring',
+      level: options.level || 'level2',
+      // Route filtering configuration
+      filterMonitoringRoutes: options.filterMonitoringRoutes !== false, // Default: true
+      filterConsoleRoutes: options.filterConsoleRoutes !== false, // Default: true
+      filterHealthRoutes: options.filterHealthRoutes !== false, // Default: true
+      excludedRoutes: options.excludedRoutes || [
+        '/monitoring',
+        '/console',
+        '/health',
+        '/ping',
+        '/favicon.ico',
+        '/robots.txt'
+      ],
+      // MongoDB-only configuration
+      forceMongoDBOnly: options.forceMongoDBOnly || false,
+      ...options
+    };
     
     // Initialize the complete system
     this.initializeComplete();
