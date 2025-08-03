@@ -68,7 +68,7 @@ const TerminalLogs = () => {
     }
 
     // Check if API is initialized
-    if (!monitoringApi.routes || !monitoringApi.routes.consoleStream) {
+    if (!monitoringApi.isReady()) {
       console.log('⏳ Waiting for API initialization...');
       // Retry after a short delay
       const timer = setTimeout(() => {
@@ -84,6 +84,8 @@ const TerminalLogs = () => {
     console.log('🔌 Setting up console log stream...');
     const eventSource = monitoringApi.createConsoleStream();
     eventSourceRef.current = eventSource;
+    
+    console.log('🔌 EventSource created, setting up event handlers...');
 
     eventSource.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -98,8 +100,8 @@ const TerminalLogs = () => {
       }
     };
 
-    eventSource.onerror = () => {
-      console.error('❌ Console log stream connection error');
+    eventSource.onerror = (error) => {
+      console.error('❌ Console log stream connection error:', error);
       setIsRunning(false);
     };
 

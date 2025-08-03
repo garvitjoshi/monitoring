@@ -80,8 +80,9 @@ function App() {
   useEffect(() => {
     const initializeAPI = async () => {
       try {
+        console.log('🔄 Initializing API configuration...');
         await monitoringApi.initialize();
-        // API configuration initialized
+        console.log('✅ API configuration initialized');
       } catch (error) {
         console.error('❌ Failed to initialize API configuration:', error);
       }
@@ -96,7 +97,7 @@ function App() {
       
       // Wait for API to be ready
       if (!monitoringApi.isReady()) {
-        // Waiting for API to be ready...
+        console.log('⏳ Waiting for API to be ready...');
         return;
       }
       

@@ -21,13 +21,13 @@ class MonitoringAPI {
           this.config = await response.json();
           this.baseUrl = this.config.baseUrl || '/monitoring';
           this.routes = this.config.routes || {};
-          // Dynamic monitoring config loaded
+          console.log('✅ API initialized with routes:', this.routes);
           return;
         } else {
-          // Config endpoint returned error, retrying...
+          console.log('❌ Config endpoint returned error:', response.status);
         }
       } catch (error) {
-                  // Could not fetch dynamic config
+        console.log('❌ Could not fetch dynamic config:', error.message);
       }
       
       retries++;
@@ -38,7 +38,7 @@ class MonitoringAPI {
     }
 
     // Fallback configuration after all retries failed
-    // Using fallback monitoring configuration
+    console.log('⚠️ Using fallback monitoring configuration');
     this.baseUrl = '/monitoring';
     this.routes = {
       health: '/health',
@@ -58,6 +58,7 @@ class MonitoringAPI {
         performance: '/performance/route'
       }
     };
+    console.log('✅ Fallback routes configured:', this.routes);
   }
 
   // Get the full URL for an endpoint
@@ -187,12 +188,14 @@ class MonitoringAPI {
   createLogStream() {
     try {
       if (!this.routes.stream) {
-        // Stream route not configured, using fallback
+        console.log('⚠️ Stream route not configured, using fallback');
         return new EventSource(this.getUrl('/stream'));
       }
-      return new EventSource(this.getUrl(this.routes.stream));
+      const url = this.getUrl(this.routes.stream);
+      console.log('🔌 Creating log stream with URL:', url);
+      return new EventSource(url);
     } catch (error) {
-      // Failed to create log stream
+      console.error('❌ Failed to create log stream:', error);
       // Return a dummy EventSource that doesn't connect
       return new EventSource('data:,'); // Empty data URL
     }
@@ -221,12 +224,14 @@ class MonitoringAPI {
   createConsoleStream() {
     try {
       if (!this.routes.consoleStream) {
-        // Console stream route not configured, using fallback
+        console.log('⚠️ Console stream route not configured, using fallback');
         return new EventSource(this.getUrl('/console-stream'));
       }
-      return new EventSource(this.getUrl(this.routes.consoleStream));
+      const url = this.getUrl(this.routes.consoleStream);
+      console.log('🔌 Creating console stream with URL:', url);
+      return new EventSource(url);
     } catch (error) {
-      // Failed to create console stream
+      console.error('❌ Failed to create console stream:', error);
       // Return a dummy EventSource that doesn't connect
       return new EventSource('data:,'); // Empty data URL
     }
@@ -274,7 +279,11 @@ class MonitoringAPI {
 
   // Check if API is ready
   isReady() {
-    return this.routes && Object.keys(this.routes).length > 0;
+    const ready = this.routes && Object.keys(this.routes).length > 0;
+    if (!ready) {
+      console.log('⚠️ API not ready - routes:', this.routes);
+    }
+    return ready;
   }
 
   // Get available instances for Level 3 monitoring

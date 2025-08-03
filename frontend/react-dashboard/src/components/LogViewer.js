@@ -144,13 +144,15 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
     }
 
     // Check if API is initialized
-    if (!monitoringApi.routes || !monitoringApi.routes.stream) {
+    if (!monitoringApi.isReady()) {
       console.log('⏳ Waiting for API initialization in LogViewer...');
       return;
     }
 
+    console.log('🔌 Setting up log stream...');
     const eventSource = monitoringApi.createLogStream();
     eventSourceRef.current = eventSource;
+    console.log('🔌 Log stream EventSource created');
 
     eventSource.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -168,8 +170,8 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
       }
     };
 
-    eventSource.onerror = () => {
-      console.error('EventSource connection error');
+    eventSource.onerror = (error) => {
+      console.error('EventSource connection error:', error);
       setRealTimeEnabled(false);
     };
 

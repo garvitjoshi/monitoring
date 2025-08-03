@@ -202,18 +202,6 @@ const EnhancedDashboard = () => {
       setPlugins([]);
     }
   }, []);
-          status: 'active'
-        },
-        {
-          name: 'ML Analytics Plugin',
-          version: '1.0.0',
-          description: 'Machine learning analytics and predictive insights',
-          enabled: true,
-          status: 'active'
-        }
-      ]);
-    }
-  }, []);
 
   // Fetch alerts
   const fetchAlerts = useCallback(async () => {
@@ -468,7 +456,7 @@ const EnhancedDashboard = () => {
           <div className={`metric-card ${getHealthBg(systemHealth.status)}`}>
             <div className="metric-card-gradient">
               <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiActivity className="text-blue-500 mr-3" style={{ fontSize: '2rem' }} />
+                <FiActivity className="mr-3 text-blue-500" style={{ fontSize: '2rem' }} />
                 <div>
                   <h3 className="metric-label">Overall Status</h3>
                   <div className={`metric-value ${getHealthColor(systemHealth.status)}`}>
@@ -482,7 +470,7 @@ const EnhancedDashboard = () => {
           <div className={`metric-card ${getHealthBg(systemHealth.components?.database)}`}>
             <div className="metric-card-gradient">
               <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiDatabase className="text-green-500 mr-3" style={{ fontSize: '2rem' }} />
+                <FiDatabase className="mr-3 text-green-500" style={{ fontSize: '2rem' }} />
                 <div>
                   <h3 className="metric-label">Database</h3>
                   <div className={`metric-value ${getHealthColor(systemHealth.components?.database)}`}>
@@ -496,7 +484,7 @@ const EnhancedDashboard = () => {
           <div className={`metric-card ${getHealthBg(systemHealth.components?.persistence)}`}>
             <div className="metric-card-gradient">
               <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiHardDrive className="text-purple-500 mr-3" style={{ fontSize: '2rem' }} />
+                <FiHardDrive className="mr-3 text-purple-500" style={{ fontSize: '2rem' }} />
                 <div>
                   <h3 className="metric-label">Persistence</h3>
                   <div className={`metric-value ${getHealthColor(systemHealth.components?.persistence)}`}>
@@ -510,7 +498,7 @@ const EnhancedDashboard = () => {
           <div className={`metric-card ${getHealthBg(systemHealth.components?.memory)}`}>
             <div className="metric-card-gradient">
               <div style={{ display: 'flex', alignItems: 'center' }}>
-                <FiCpu className="text-orange-500 mr-3" style={{ fontSize: '2rem' }} />
+                <FiCpu className="mr-3 text-orange-500" style={{ fontSize: '2rem' }} />
                 <div>
                   <h3 className="metric-label">Memory</h3>
                   <div className={`metric-value ${getHealthColor(systemHealth.components?.memory)}`}>

@@ -71,7 +71,7 @@ const RouteTerminal = ({ route, requestId = null, logs = [], consoleLogs = [] })
     }
 
     // Check if API is initialized
-    if (!monitoringApi.routes || !monitoringApi.routes.stream || !monitoringApi.routes.consoleStream) {
+    if (!monitoringApi.isReady()) {
       console.log('⏳ Waiting for API initialization in RouteDebugger...');
       return;
     }

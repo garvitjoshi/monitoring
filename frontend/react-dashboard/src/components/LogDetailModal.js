@@ -1,28 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { FiX, FiCopy, FiActivity, FiAlertTriangle, FiClock, FiCode, FiTerminal } from 'react-icons/fi';
+import { FiX, FiCopy, FiDownload, FiTerminal, FiActivity, FiBarChart2, FiInfo } from 'react-icons/fi';
 import { format } from 'date-fns';
 import { monitoringApi } from '../utils/api';
 
-// Terminal-like component for route-specific logs
+// Terminal component for displaying logs in a terminal-like interface
 const RouteTerminal = ({ route, requestId, logs = [] }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [autoScroll, setAutoScroll] = useState(true);
-
   const getLogTypeColor = (log) => {
-    if (log.statusCode >= 500) return '#ef4444'; // red
-    if (log.statusCode >= 400) return '#f59e0b'; // yellow
-    if (log.statusCode >= 300) return '#3b82f6'; // blue
-    return '#10b981'; // green
+    if (log.level === 'error') return '#ef4444';
+    if (log.level === 'warn') return '#f59e0b';
+    if (log.level === 'info') return '#10b981';
+    return '#6366f1';
   };
 
   const formatLogEntry = (log) => {
     const timestamp = format(new Date(log.timestamp), 'HH:mm:ss.SSS');
-    const method = log.method?.padEnd(6) || 'APP   ';
-    const status = log.statusCode || '---';
-    const duration = log.responseTime || log.duration || 0;
+    const method = log.method?.toUpperCase().padEnd(7) || 'GET   ';
+    const status = log.statusCode?.toString().padStart(3) || '200';
+    const duration = log.responseTime ? `${log.responseTime}ms` : '0ms';
     const path = log.path || log.url || '';
     
-    return `[${timestamp}] ${method} ${status} ${path} (${duration}ms)`;
+    return `[${timestamp}] ${method} ${status} ${path} (${duration})`;
   };
 
   const getLogLevel = (log) => {
@@ -42,114 +39,40 @@ const RouteTerminal = ({ route, requestId, logs = [] }) => {
       color: '#e5e7eb',
       overflow: 'hidden'
     }}>
-      {/* Terminal Header */}
       <div style={{
         backgroundColor: '#2d2d2d',
         padding: '8px 12px',
         borderBottom: '1px solid #333',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between'
+        gap: '8px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <FiTerminal size={14} color="#10b981" />
-          <span style={{ color: '#10b981', fontWeight: '600' }}>Route Terminal</span>
-          <span style={{ color: '#6b7280' }}>
-            {route} {requestId && `(Request: ${requestId.substring(0, 8)}...)`}
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px' }}>
-            <input
-              type="checkbox"
-              checked={autoScroll}
-              onChange={(e) => setAutoScroll(e.target.checked)}
-              style={{ margin: 0 }}
-            />
-            Auto-scroll
-          </label>
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#6b7280',
-              cursor: 'pointer',
-              fontSize: '11px'
-            }}
-          >
-            {isExpanded ? 'Collapse' : 'Expand'}
-          </button>
-        </div>
+        <FiTerminal size={14} />
+        <span style={{ fontWeight: 'bold' }}>Route Terminal</span>
+        <span style={{ color: '#888', fontSize: '11px' }}>
+          {route} {requestId && `(${requestId})`}
+        </span>
       </div>
-
-      {/* Terminal Content */}
+      
       <div style={{
-        height: isExpanded ? '400px' : '200px',
-        overflow: 'auto',
-        padding: '8px',
-        backgroundColor: '#0f0f0f'
+        height: '300px',
+        overflowY: 'auto',
+        padding: '12px',
+        lineHeight: '1.4'
       }}>
         {logs.length === 0 ? (
-          <div style={{ 
-            color: '#6b7280', 
-            fontStyle: 'italic',
-            textAlign: 'center',
-            padding: '20px'
-          }}>
-            No route-specific logs found
+          <div style={{ color: '#888', fontStyle: 'italic' }}>
+            No logs available for this route
           </div>
         ) : (
-          <div>
-            {/* Terminal Header Info */}
-            <div style={{ color: '#10b981', marginBottom: '8px' }}>
-              ┌─ Route Logs: {route}
+          logs.map((log, index) => (
+            <div key={index} style={{
+              marginBottom: '4px',
+              color: getLogTypeColor(log)
+            }}>
+              {formatLogEntry(log)}
             </div>
-            <div style={{ color: '#6b7280', marginBottom: '12px' }}>
-              │ Found {logs.length} log entries
-            </div>
-            
-            {/* Log Entries */}
-            {logs.map((log, index) => (
-              <div key={index} style={{
-                marginBottom: '4px',
-                color: getLogTypeColor(log),
-                wordBreak: 'break-all'
-              }}>
-                <span style={{ color: '#6b7280' }}>│ </span>
-                <span style={{ color: '#f59e0b' }}>[{getLogLevel(log)}]</span>
-                <span style={{ marginLeft: '8px' }}>{formatLogEntry(log)}</span>
-                
-                {/* Additional context for errors */}
-                {log.statusCode >= 400 && log.error && (
-                  <div style={{
-                    marginLeft: '16px',
-                    color: '#ef4444',
-                    fontSize: '11px',
-                    marginTop: '2px'
-                  }}>
-                    │   └─ Error: {log.error.message || 'Unknown error'}
-                  </div>
-                )}
-                
-                {/* Show request/response details for current request */}
-                {log.requestId === requestId && (
-                  <div style={{
-                    marginLeft: '16px',
-                    color: '#3b82f6',
-                    fontSize: '11px',
-                    marginTop: '2px'
-                  }}>
-                    │   └─ Current Request {log.query ? `(Query: ${JSON.stringify(log.query)})` : ''}
-                  </div>
-                )}
-              </div>
-            ))}
-            
-            <div style={{ color: '#6b7280', marginTop: '8px' }}>
-              └─ End of logs
-            </div>
-          </div>
+          ))
         )}
       </div>
     </div>
@@ -157,21 +80,22 @@ const RouteTerminal = ({ route, requestId, logs = [] }) => {
 };
 
 const LogDetailModal = ({ log, onClose }) => {
-  const [copiedCurl, setCopiedCurl] = useState(false);
   const [activeTab, setActiveTab] = useState('details');
   const [routeDebugInfo, setRouteDebugInfo] = useState(null);
   const [relatedLogs, setRelatedLogs] = useState([]);
   const [routeTerminalLogs, setRouteTerminalLogs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [copiedCurl, setCopiedCurl] = useState(false);
 
-  // Extract route pattern from log URL
+  // Get route pattern for grouping similar requests
   const getRoutePattern = (url) => {
-    if (!url) return url;
-    return url
-      .replace(/\/\d+/g, '/:id')
-      .replace(/\/[a-f0-9]{24}/g, '/:objectId')
-      .replace(/\/[a-f0-9-]{36}/g, '/:uuid')
-      .replace(/\?.*$/, '');
+    if (!url) return '';
+    
+    // Remove query parameters
+    const path = url.split('?')[0];
+    
+    // Replace numeric IDs with :id pattern
+    return path.replace(/\/(\d+)(?=\/|$)/g, '/:id');
   };
 
   // Load route-specific data when modal opens
@@ -183,46 +107,22 @@ const LogDetailModal = ({ log, onClose }) => {
       try {
         const requestId = log.id; // Use Request ID for precise matching
         const route = log.path || log.url;
-        
-        // Prioritize Request ID-based lookup for accurate data
-        if (requestId) {
+
+        // Use route-based lookup since Request ID endpoints don't exist
+        if (route) {
           try {
-            // Try Request ID-based endpoints first (most accurate)
-            const [debugInfo, requestLogs, terminalLogs] = await Promise.all([
-              fetch(`/monitoring/api/request/${requestId}/debug`)
-                .then(res => res.ok ? res.json() : null)
-                .catch(() => null),
-              fetch(`/monitoring/api/request/${requestId}/logs`)
-                .then(res => res.ok ? res.json() : { logs: [] })
-                .catch(() => ({ logs: [] })),
-              // Get more logs for terminal view
-              monitoringApi.getRouteLogs(route, { limit: 50 })
-                .then(res => res.logs || [])
-                .catch(() => [])
+            const [debugInfo, routeLogs, terminalLogs] = await Promise.all([
+              monitoringApi.getRouteDebugInfo(route).catch(() => null),
+              monitoringApi.getRouteLogs(route, { limit: 10 }).catch(() => ({ logs: [] })),
+              monitoringApi.getRouteLogs(route, { limit: 50 }).catch(() => ({ logs: [] }))
             ]);
             
-            if (debugInfo || requestLogs.logs.length > 0) {
-              setRouteDebugInfo(debugInfo);
-              setRelatedLogs(requestLogs.logs || []);
-              setRouteTerminalLogs(terminalLogs);
-              return; // Success with Request ID lookup
-            }
+            setRouteDebugInfo(debugInfo);
+            setRelatedLogs(routeLogs.logs || []);
+            setRouteTerminalLogs(terminalLogs.logs || []);
           } catch (error) {
-            console.warn('Request ID lookup failed, falling back to route lookup:', error);
+            console.warn('Route lookup failed:', error);
           }
-        }
-        
-        // Fallback to route-based lookup if Request ID fails
-        if (route) {
-          const [debugInfo, routeLogs, terminalLogs] = await Promise.all([
-            monitoringApi.getRouteDebugInfo(route).catch(() => null),
-            monitoringApi.getRouteLogs(route, { limit: 10 }).catch(() => ({ logs: [] })),
-            monitoringApi.getRouteLogs(route, { limit: 50 }).catch(() => ({ logs: [] }))
-          ]);
-          
-          setRouteDebugInfo(debugInfo);
-          setRelatedLogs(routeLogs.logs || []);
-          setRouteTerminalLogs(terminalLogs.logs || []);
         }
       } catch (error) {
         console.error('Failed to load route data:', error);
@@ -299,59 +199,68 @@ const LogDetailModal = ({ log, onClose }) => {
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 9999, // Higher z-index to ensure it's always on top
-      padding: '20px',
-      overflowX: 'hidden', // Prevent horizontal scroll on the backdrop
-      overflowY: 'auto' // Allow vertical scroll if modal is too tall
+      backdropFilter: 'blur(4px)'
     }}>
       <div style={{
-        backgroundColor: 'white',
+        backgroundColor: '#ffffff',
         borderRadius: '12px',
-        padding: '24px',
-        maxWidth: '900px',
-        maxHeight: '90vh',
-        width: '100%',
-        overflowY: 'auto',
-        overflowX: 'hidden', // Prevent horizontal scroll
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-        border: '1px solid rgba(255, 255, 255, 0.2)',
-        boxSizing: 'border-box' // Include padding in width calculation
+        width: '90vw',
+        maxWidth: '1200px',
+        height: '80vh',
+        maxHeight: '800px',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        border: '1px solid rgba(255, 255, 255, 0.2)'
       }}>
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          marginBottom: '20px',
-          borderBottom: '1px solid #f3f4f6',
-          paddingBottom: '16px'
+        {/* Header */}
+        <div style={{
+          padding: '20px 24px',
+          borderBottom: '1px solid #e5e7eb',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: '#f9fafb'
         }}>
           <div>
-            <h3 style={{ 
-              margin: 0, 
-              color: '#1f2937',
-              fontSize: '1.25rem',
-              fontWeight: '600'
+            <h2 style={{
+              margin: 0,
+              fontSize: '20px',
+              fontWeight: '600',
+              color: '#111827',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
             }}>
-              📋 Log Details & Route Debugging
-            </h3>
-            <div style={{ 
-              fontSize: '0.875rem', 
-              color: '#6b7280', 
-              marginTop: '4px' 
-            }}>
-              Route: {getRoutePattern(log.path || log.url)}
-            </div>
-          </div>
-          <button 
-            onClick={onClose}
-            style={{ 
-              background: 'none', 
-              border: 'none', 
-              fontSize: '24px', 
-              cursor: 'pointer',
-              padding: '8px',
-              borderRadius: '6px',
+              <FiInfo size={20} />
+              Request Details
+            </h2>
+            <p style={{
+              margin: '4px 0 0 0',
+              fontSize: '14px',
               color: '#6b7280',
-              transition: 'background-color 0.2s'
+              fontFamily: 'monospace'
+            }}>
+              {log.method} {log.url} - {log.statusCode}
+            </p>
+          </div>
+          
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '24px',
+              cursor: 'pointer',
+              color: '#6b7280',
+              padding: '4px',
+              borderRadius: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '32px',
+              height: '32px'
             }}
             onMouseEnter={(e) => e.target.style.backgroundColor = '#f3f4f6'}
             onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
@@ -364,46 +273,65 @@ const LogDetailModal = ({ log, onClose }) => {
         <div style={{
           display: 'flex',
           borderBottom: '1px solid #e5e7eb',
-          marginBottom: '20px'
+          backgroundColor: '#ffffff'
         }}>
           {[
-            { id: 'details', label: 'Log Details', icon: FiActivity },
-            { id: 'route-debug', label: 'Route Debug', icon: FiCode },
-            { id: 'related-logs', label: 'Related Logs', icon: FiClock },
-            { id: 'performance', label: 'Performance', icon: FiAlertTriangle },
-            { id: 'terminal', label: 'Route Terminal', icon: FiTerminal }
-          ].map(({ id, label, icon: Icon }) => (
+            { id: 'details', label: 'Details', icon: FiInfo },
+            { id: 'debug', label: 'Debug', icon: FiActivity },
+            { id: 'related', label: 'Related Logs', icon: FiBarChart2 },
+            { id: 'performance', label: 'Performance', icon: FiActivity },
+            { id: 'terminal', label: 'Terminal', icon: FiTerminal }
+          ].map(tab => (
             <button
-              key={id}
-              onClick={() => setActiveTab(id)}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
               style={{
+                flex: 1,
                 padding: '12px 16px',
-                background: activeTab === id ? '#f3f4f6' : 'transparent',
                 border: 'none',
-                borderBottom: activeTab === id ? '2px solid #4f46e5' : '2px solid transparent',
-                color: activeTab === id ? '#4f46e5' : '#6b7280',
+                background: activeTab === tab.id ? '#f3f4f6' : 'transparent',
+                color: activeTab === tab.id ? '#111827' : '#6b7280',
                 cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: activeTab === tab.id ? '500' : '400',
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: '6px',
-                fontSize: '14px',
-                fontWeight: activeTab === id ? '600' : '400',
-                transition: 'all 0.2s ease'
+                borderBottom: activeTab === tab.id ? '2px solid #3b82f6' : 'none'
               }}
             >
-              <Icon size={14} />
-              {label}
+              <tab.icon size={16} />
+              {tab.label}
             </button>
           ))}
         </div>
-        
+
         {/* Tab Content */}
-        <div style={{ overflowX: 'hidden', maxWidth: '100%' }}>
-          {activeTab === 'details' && renderDetailsTab()}
-          {activeTab === 'route-debug' && renderRouteDebugTab()}
-          {activeTab === 'related-logs' && renderRelatedLogsTab()}
-          {activeTab === 'performance' && renderPerformanceTab()}
-          {activeTab === 'terminal' && renderTerminalTab()}
+        <div style={{
+          flex: 1,
+          overflow: 'auto',
+          padding: '24px'
+        }}>
+          {loading ? (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '200px',
+              color: '#6b7280'
+            }}>
+              Loading...
+            </div>
+          ) : (
+            <>
+              {activeTab === 'details' && renderDetailsTab()}
+              {activeTab === 'debug' && renderRouteDebugTab()}
+              {activeTab === 'related' && renderRelatedLogsTab()}
+              {activeTab === 'performance' && renderPerformanceTab()}
+              {activeTab === 'terminal' && renderTerminalTab()}
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -411,440 +339,219 @@ const LogDetailModal = ({ log, onClose }) => {
 
   function renderDetailsTab() {
     return (
-      <div style={{ display: 'grid', gap: '20px', overflowX: 'hidden', maxWidth: '100%' }}>
-          {/* Basic Info */}
-          <div style={{ 
-            background: '#f9fafb', 
-            padding: '16px', 
-            borderRadius: '8px',
-            border: '1px solid #e5e7eb',
-            overflow: 'hidden' // Prevent any overflow
+      <div>
+        <div style={{ marginBottom: '24px' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>
+            Request Information
+          </h3>
+          
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '16px',
+            marginBottom: '24px'
           }}>
-            <h4 style={{ margin: '0 0 12px 0', color: '#374151', fontSize: '1rem' }}>Request Information</h4>
-            <div style={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', 
-              gap: '12px', 
-              overflow: 'hidden', // No overflow
-              width: '100%',
-              maxWidth: '100%',
-              boxSizing: 'border-box'
+            <div style={{
+              padding: '16px',
+              backgroundColor: '#f9fafb',
+              borderRadius: '8px',
+              border: '1px solid #e5e7eb'
             }}>
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Timestamp:</strong>
-                <div style={{ marginTop: '4px' }}>{format(new Date(log.timestamp), 'yyyy-MM-dd HH:mm:ss')}</div>
-              </div>
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Request ID:</strong>
-                <div style={{ 
-                  marginTop: '4px', 
-                  fontFamily: 'monospace', 
-                  fontSize: '0.875rem',
-                  wordBreak: 'break-word',
-                  overflowWrap: 'break-word',
-                  maxWidth: '100%'
-                }}>{log.id}</div>
-              </div>
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Method:</strong>
-                <div style={{ marginTop: '4px' }}>
-                  <span style={{ 
-                    background: '#4c51bf', 
-                    color: 'white', 
-                    padding: '2px 8px', 
-                    borderRadius: '4px',
-                    fontSize: '0.75rem',
-                    fontWeight: '500'
-                  }}>
-                    {log.method}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Status Code:</strong>
-                <div style={{ marginTop: '4px' }}>
-                  <span style={{ 
-                    background: log.statusCode >= 400 ? '#ef4444' : log.statusCode >= 300 ? '#f59e0b' : '#10b981',
-                    color: 'white', 
-                    padding: '2px 8px', 
-                    borderRadius: '4px',
-                    fontSize: '0.75rem',
-                    fontWeight: '500'
-                  }}>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                Basic Info
+              </h4>
+              <div style={{ fontSize: '13px', lineHeight: '1.5' }}>
+                <div><strong>Method:</strong> {log.method}</div>
+                <div><strong>URL:</strong> {log.url}</div>
+                <div><strong>Status:</strong> 
+                  <span style={{ color: getStatusColor(log.statusCode), fontWeight: '600' }}>
                     {log.statusCode}
                   </span>
                 </div>
+                <div><strong>Response Time:</strong> {log.responseTime || 0}ms</div>
+                <div><strong>Timestamp:</strong> {format(new Date(log.timestamp), 'yyyy-MM-dd HH:mm:ss.SSS')}</div>
               </div>
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Response Time:</strong>
-                <div style={{ marginTop: '4px' }}>{log.responseTime}ms</div>
-              </div>
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>IP Address:</strong>
-                <div style={{ 
-                  marginTop: '4px', 
-                  fontFamily: 'monospace', 
-                  fontSize: '0.875rem',
-                  wordBreak: 'break-word',
-                  overflowWrap: 'break-word',
-                  maxWidth: '100%'
-                }}>{log.ip}</div>
+            </div>
+
+            <div style={{
+              padding: '16px',
+              backgroundColor: '#f9fafb',
+              borderRadius: '8px',
+              border: '1px solid #e5e7eb'
+            }}>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                Headers
+              </h4>
+              <div style={{ fontSize: '13px', lineHeight: '1.5', maxHeight: '150px', overflowY: 'auto' }}>
+                {log.headers ? (
+                  Object.entries(log.headers).map(([key, value]) => (
+                    <div key={key} style={{ marginBottom: '4px' }}>
+                      <strong>{key}:</strong> {String(value)}
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ color: '#6b7280', fontStyle: 'italic' }}>No headers</div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* URL */}
-          <div>
-            <strong style={{ color: '#374151', fontSize: '1rem' }}>🔗 URL:</strong>
-            <div style={{ 
-              marginTop: '8px',
-              background: '#f3f4f6', 
-              padding: '12px', 
-              borderRadius: '6px',
-              fontFamily: 'monospace',
-              fontSize: '0.875rem',
-              wordBreak: 'break-word',
-              overflowWrap: 'break-word',
-              maxWidth: '100%'
-            }}>
-              {log.url}
+          {/* Request Body */}
+          {log.requestBody && (
+            <div style={{ marginBottom: '24px' }}>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                Request Body
+              </h4>
+              <pre style={{
+                backgroundColor: '#1f2937',
+                color: '#f9fafb',
+                padding: '12px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                overflow: 'auto',
+                maxHeight: '200px'
+              }}>
+                {typeof log.requestBody === 'string' 
+                  ? log.requestBody 
+                  : JSON.stringify(log.requestBody, null, 2)
+                }
+              </pre>
             </div>
-          </div>
+          )}
+
+          {/* Response Body */}
+          {log.responseBody && (
+            <div style={{ marginBottom: '24px' }}>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                Response Body
+              </h4>
+              <pre style={{
+                backgroundColor: '#1f2937',
+                color: '#f9fafb',
+                padding: '12px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                overflow: 'auto',
+                maxHeight: '200px'
+              }}>
+                {typeof log.responseBody === 'string' 
+                  ? log.responseBody 
+                  : JSON.stringify(log.responseBody, null, 2)
+                }
+              </pre>
+            </div>
+          )}
 
           {/* cURL Command */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <strong style={{ color: '#374151', fontSize: '1rem' }}>⚡ cURL Command:</strong>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: '8px'
+            }}>
+              <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                cURL Command
+              </h4>
               <button
                 onClick={copyCurlToClipboard}
                 style={{
-                  background: copiedCurl ? '#10b981' : '#4f46e5',
-                  color: 'white',
-                  border: 'none',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '4px',
-                  transition: 'background-color 0.2s'
+                  gap: '6px',
+                  padding: '6px 12px',
+                  border: '1px solid #d1d5db',
+                  borderRadius: '4px',
+                  backgroundColor: copiedCurl ? '#10b981' : '#ffffff',
+                  color: copiedCurl ? '#ffffff' : '#374151',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: '500'
                 }}
               >
-                <FiCopy size={12} />
-                {copiedCurl ? 'Copied!' : 'Copy cURL'}
+                <FiCopy size={14} />
+                {copiedCurl ? 'Copied!' : 'Copy'}
               </button>
             </div>
-            <pre style={{ 
-              background: '#1f2937', 
-              color: '#f9fafb',
-              padding: '16px', 
-              borderRadius: '6px', 
-              overflowX: 'hidden',
-              overflowY: 'auto',
-              fontSize: '0.75rem',
-              fontFamily: 'Consolas, Monaco, "Courier New", monospace',
-              border: '1px solid #374151',
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-              overflowWrap: 'break-word',
-              maxWidth: '100%',
-              boxSizing: 'border-box'
+            <pre style={{
+              backgroundColor: '#f9fafb',
+              border: '1px solid #e5e7eb',
+              padding: '12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              overflow: 'auto',
+              maxHeight: '150px',
+              fontFamily: 'monospace'
             }}>
               {generateCurlCommand()}
             </pre>
           </div>
-
-          {/* User Agent */}
-          {log.userAgent && (
-            <div>
-              <strong style={{ color: '#374151', fontSize: '1rem' }}>🌐 User Agent:</strong>
-              <div style={{ 
-                marginTop: '8px',
-                background: '#f3f4f6', 
-                padding: '12px', 
-                borderRadius: '6px',
-                fontSize: '0.875rem',
-                wordBreak: 'break-word',
-                overflowWrap: 'break-word',
-                maxWidth: '100%'
-              }}>
-                {log.userAgent}
-              </div>
-            </div>
-          )}
-          
-          {/* Query Parameters */}
-          {log.query && Object.keys(log.query).length > 0 && (
-            <div>
-              <strong style={{ color: '#374151', fontSize: '1rem' }}>🔍 Query Parameters:</strong>
-              <pre style={{ 
-                background: '#f3f4f6', 
-                padding: '12px', 
-                borderRadius: '6px', 
-                overflowX: 'hidden',
-                overflowY: 'auto',
-                fontSize: '0.875rem',
-                marginTop: '8px',
-                border: '1px solid #e5e7eb',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                maxWidth: '100%',
-                boxSizing: 'border-box'
-              }}>
-                {JSON.stringify(log.query, null, 2)}
-              </pre>
-            </div>
-          )}
-          
-          {/* Request Body */}
-          {log.requestBody && (
-            <div>
-              <strong style={{ color: '#374151', fontSize: '1rem' }}>📤 Request Body:</strong>
-              <pre style={{ 
-                background: '#f3f4f6', 
-                padding: '12px', 
-                borderRadius: '6px', 
-                overflowX: 'hidden',
-                overflowY: 'auto',
-                fontSize: '0.875rem',
-                marginTop: '8px',
-                border: '1px solid #e5e7eb',
-                maxHeight: '300px',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                maxWidth: '100%',
-                boxSizing: 'border-box'
-              }}>
-                {JSON.stringify(log.requestBody, null, 2)}
-              </pre>
-            </div>
-          )}
-          
-          {/* Response Body */}
-          {log.responseBody && (
-            <div>
-              <strong style={{ color: '#374151', fontSize: '1rem' }}>📥 Response Body:</strong>
-              <pre style={{ 
-                background: '#f3f4f6', 
-                padding: '12px', 
-                borderRadius: '6px', 
-                overflowX: 'hidden',
-                overflowY: 'auto',
-                fontSize: '0.875rem',
-                marginTop: '8px',
-                border: '1px solid #e5e7eb',
-                maxHeight: '300px',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                maxWidth: '100%',
-                boxSizing: 'border-box'
-              }}>
-                {typeof log.responseBody === 'string' ? log.responseBody : JSON.stringify(log.responseBody, null, 2)}
-              </pre>
-            </div>
-          )}
-          
-          {/* Error Details */}
-          {log.error && (
-            <div>
-              <strong style={{ color: '#dc2626', fontSize: '1rem' }}>❌ Error Details:</strong>
-              <pre style={{ 
-                background: '#fef2f2', 
-                padding: '12px', 
-                borderRadius: '6px', 
-                overflowX: 'hidden',
-                overflowY: 'auto',
-                fontSize: '0.875rem',
-                marginTop: '8px',
-                color: '#dc2626',
-                border: '1px solid #fecaca',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                maxWidth: '100%',
-                boxSizing: 'border-box'
-              }}>
-                {JSON.stringify(log.error, null, 2)}
-              </pre>
-            </div>
-          )}
         </div>
-      );
-    }
+      </div>
+    );
+  }
 
   function renderRouteDebugTab() {
-    if (loading) {
-      return (
-        <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
-          <FiCode size={24} style={{ marginBottom: '12px' }} />
-          <p>Loading route debug information...</p>
-        </div>
-      );
-    }
-
-    if (!routeDebugInfo) {
-      return (
-        <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
-          <FiCode size={24} style={{ marginBottom: '12px' }} />
-          <p>No route debug information available</p>
-        </div>
-      );
-    }
-
     return (
-      <div style={{ display: 'grid', gap: '20px' }}>
-        {/* Route Summary */}
-        <div style={{ 
-          background: '#f9fafb', 
-          padding: '16px', 
-          borderRadius: '8px',
-          border: '1px solid #e5e7eb'
-        }}>
-          <h4 style={{ margin: '0 0 12px 0', color: '#374151', fontSize: '1rem' }}>
-            🎯 Route Analysis: {routeDebugInfo.route}
-          </h4>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
-            gap: '12px'
+      <div>
+        <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>
+          Route Debug Information
+        </h3>
+        
+        {routeDebugInfo ? (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '16px'
           }}>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Total Requests:</strong>
-              <div style={{ marginTop: '4px', color: '#1f2937' }}>{routeDebugInfo.summary?.totalRequests || 0}</div>
-            </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Success Rate:</strong>
-              <div style={{ 
-                marginTop: '4px', 
-                color: (routeDebugInfo.summary?.successRate || 0) > 95 ? '#10b981' : '#ef4444',
-                fontWeight: '600'
-              }}>
-                {routeDebugInfo.summary?.successRate || 0}%
+            <div style={{
+              padding: '16px',
+              backgroundColor: '#f9fafb',
+              borderRadius: '8px',
+              border: '1px solid #e5e7eb'
+            }}>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                Route Metrics
+              </h4>
+              <div style={{ fontSize: '13px', lineHeight: '1.5' }}>
+                <div><strong>Route:</strong> {routeDebugInfo.route}</div>
+                <div><strong>Total Requests:</strong> {routeDebugInfo.metrics?.totalRequests || 0}</div>
+                <div><strong>Average Response Time:</strong> {routeDebugInfo.metrics?.averageResponseTime || 0}ms</div>
               </div>
             </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Avg Response:</strong>
-              <div style={{ 
-                marginTop: '4px',
-                color: (routeDebugInfo.summary?.averageResponseTime || 0) > 1000 ? '#ef4444' : '#10b981'
+
+            <div style={{
+              padding: '16px',
+              backgroundColor: '#f9fafb',
+              borderRadius: '8px',
+              border: '1px solid #e5e7eb'
+            }}>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#374151' }}>
+                Debug Info
+              </h4>
+              <pre style={{
+                backgroundColor: '#1f2937',
+                color: '#f9fafb',
+                padding: '12px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                overflow: 'auto',
+                maxHeight: '200px'
               }}>
-                {routeDebugInfo.summary?.averageResponseTime || 0}ms
-              </div>
+                {JSON.stringify(routeDebugInfo, null, 2)}
+              </pre>
             </div>
           </div>
-        </div>
-
-        {/* Error Analysis */}
-        {routeDebugInfo.errorAnalysis?.totalErrors > 0 && (
-          <div style={{ 
-            background: '#fef2f2', 
-            padding: '16px', 
-            borderRadius: '8px',
-            border: '1px solid #fecaca'
+        ) : (
+          <div style={{
+            padding: '24px',
+            textAlign: 'center',
+            color: '#6b7280',
+            fontStyle: 'italic'
           }}>
-            <h4 style={{ margin: '0 0 12px 0', color: '#dc2626', fontSize: '1rem' }}>
-              🚨 Error Analysis ({routeDebugInfo.errorAnalysis.totalErrors} total)
-            </h4>
-            
-            {/* Error by Status */}
-            {routeDebugInfo.errorAnalysis?.errorTypes && Object.keys(routeDebugInfo.errorAnalysis.errorTypes).length > 0 && (
-              <div style={{ marginBottom: '16px' }}>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Errors by Status Code:</strong>
-                <div style={{ marginTop: '8px' }}>
-                  {Object.entries(routeDebugInfo.errorAnalysis.errorTypes).map(([status, count]) => (
-                    <span key={status} style={{
-                      display: 'inline-block',
-                      margin: '4px 8px 4px 0',
-                      padding: '4px 8px',
-                      background: getStatusColor(parseInt(status)),
-                      color: 'white',
-                      borderRadius: '4px',
-                      fontSize: '0.75rem'
-                    }}>
-                      {status}: {count}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Common Error Messages */}
-            {routeDebugInfo.errorAnalysis?.errorRoutes && routeDebugInfo.errorAnalysis.errorRoutes.length > 0 && (
-              <div>
-                <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Recent Errors:</strong>
-                <div style={{ marginTop: '8px' }}>
-                  {routeDebugInfo.errorAnalysis.errorRoutes.slice(0, 5).map((error, index) => (
-                    <div key={index} style={{
-                      padding: '4px 8px',
-                      marginBottom: '4px',
-                      background: '#fef2f2',
-                      borderRadius: '4px',
-                      fontSize: '0.75rem',
-                      color: '#dc2626'
-                    }}>
-                      {error.statusCode} - {error.method} {error.path}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            No debug information available for this route
           </div>
         )}
-
-        {/* Request Patterns */}
-        <div style={{ 
-          background: '#f0f9ff', 
-          padding: '16px', 
-          borderRadius: '8px',
-          border: '1px solid #bae6fd'
-        }}>
-          <h4 style={{ margin: '0 0 12px 0', color: '#0369a1', fontSize: '1rem' }}>
-            📊 Request Patterns
-          </h4>
-          
-          {/* Method Distribution */}
-          {routeDebugInfo.patterns?.methodDistribution && Object.keys(routeDebugInfo.patterns.methodDistribution).length > 0 && (
-            <div style={{ marginBottom: '16px' }}>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Methods:</strong>
-              <div style={{ marginTop: '8px' }}>
-                {Object.entries(routeDebugInfo.patterns.methodDistribution).map(([method, count]) => (
-                  <span key={method} style={{
-                    display: 'inline-block',
-                    margin: '4px 8px 4px 0',
-                    padding: '4px 8px',
-                    background: '#3b82f6',
-                    color: 'white',
-                    borderRadius: '4px',
-                    fontSize: '0.75rem'
-                  }}>
-                    {method}: {count}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Hourly Distribution */}
-          {routeDebugInfo.patterns?.hourlyDistribution && Object.keys(routeDebugInfo.patterns.hourlyDistribution).length > 0 && (
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Peak Hours:</strong>
-              <div style={{ marginTop: '8px', fontSize: '0.75rem' }}>
-                {Object.entries(routeDebugInfo.patterns.hourlyDistribution)
-                  .sort(([,a], [,b]) => b - a)
-                  .slice(0, 5)
-                  .map(([hour, count]) => (
-                    <span key={hour} style={{
-                      display: 'inline-block',
-                      margin: '2px 6px 2px 0',
-                      color: '#374151'
-                    }}>
-                      {hour}:00 ({count})
-                    </span>
-                  ))}
-              </div>
-            </div>
-          )}
-        </div>
       </div>
     );
   }
@@ -852,80 +559,70 @@ const LogDetailModal = ({ log, onClose }) => {
   function renderRelatedLogsTab() {
     return (
       <div>
-        <h4 style={{ margin: '0 0 16px 0', color: '#374151', fontSize: '1rem' }}>
-          🔗 Recent Logs for Route: {getRoutePattern(log.path || log.url)}
-        </h4>
+        <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>
+          Related Logs
+        </h3>
         
-        {relatedLogs.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
-            <FiClock size={24} style={{ marginBottom: '12px' }} />
-            <p>No related logs found for this route</p>
-          </div>
-        ) : (
-          <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-            {relatedLogs.map((relatedLog, index) => (
-              <div key={relatedLog.id || index} style={{
-                padding: '12px',
-                marginBottom: '8px',
-                background: relatedLog.id === log.id ? '#e0f2fe' : '#f9fafb',
-                border: relatedLog.id === log.id ? '2px solid #0ea5e9' : '1px solid #e5e7eb',
-                borderRadius: '8px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+        {relatedLogs.length > 0 ? (
+          <div style={{
+            backgroundColor: '#f9fafb',
+            borderRadius: '8px',
+            border: '1px solid #e5e7eb',
+            overflow: 'hidden'
+          }}>
+            <div style={{
+              padding: '12px 16px',
+              backgroundColor: '#f3f4f6',
+              borderBottom: '1px solid #e5e7eb',
+              fontSize: '14px',
+              fontWeight: '600',
+              color: '#374151'
+            }}>
+              {relatedLogs.length} related logs found
+            </div>
+            
+            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              {relatedLogs.map((relatedLog, index) => (
+                <div key={index} style={{
+                  padding: '12px 16px',
+                  borderBottom: '1px solid #e5e7eb',
+                  fontSize: '13px',
+                  lineHeight: '1.4'
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    marginBottom: '4px'
+                  }}>
                     <span style={{
                       padding: '2px 6px',
                       borderRadius: '4px',
-                      fontSize: '0.75rem',
+                      fontSize: '11px',
                       fontWeight: '600',
-                      background: getStatusColor(relatedLog.statusCode),
-                      color: 'white'
+                      backgroundColor: getStatusColor(relatedLog.statusCode),
+                      color: '#ffffff'
                     }}>
                       {relatedLog.statusCode}
                     </span>
-                    <span style={{
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      fontSize: '0.75rem',
-                      background: '#e5e7eb',
-                      color: '#374151'
-                    }}>
-                      {relatedLog.method}
-                    </span>
-                    <span style={{ fontSize: '0.875rem', color: '#6b7280' }}>
-                      {relatedLog.responseTime}ms
-                    </span>
+                    <span style={{ fontWeight: '600' }}>{relatedLog.method}</span>
+                    <span style={{ color: '#6b7280' }}>{relatedLog.url}</span>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>
-                    {format(new Date(relatedLog.timestamp), 'MM-dd HH:mm:ss')}
-                  </span>
+                  <div style={{ color: '#6b7280', fontSize: '12px' }}>
+                    {format(new Date(relatedLog.timestamp), 'yyyy-MM-dd HH:mm:ss.SSS')} - {relatedLog.responseTime || 0}ms
+                  </div>
                 </div>
-                
-                {relatedLog.error && (
-                  <div style={{
-                    marginTop: '8px',
-                    padding: '8px',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    borderRadius: '4px',
-                    fontSize: '0.75rem',
-                    color: '#dc2626'
-                  }}>
-                    Error: {relatedLog.error.message}
-                  </div>
-                )}
-
-                {relatedLog.id === log.id && (
-                  <div style={{
-                    marginTop: '8px',
-                    fontSize: '0.75rem',
-                    color: '#0ea5e9',
-                    fontWeight: '600'
-                  }}>
-                    👆 Current Log
-                  </div>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div style={{
+            padding: '24px',
+            textAlign: 'center',
+            color: '#6b7280',
+            fontStyle: 'italic'
+          }}>
+            No related logs found for this route
           </div>
         )}
       </div>
@@ -933,153 +630,89 @@ const LogDetailModal = ({ log, onClose }) => {
   }
 
   function renderPerformanceTab() {
-    if (!routeDebugInfo) {
-      return (
-        <div style={{ textAlign: 'center', padding: '40px', color: '#6b7280' }}>
-          <FiAlertTriangle size={24} style={{ marginBottom: '12px' }} />
-          <p>Performance data not available</p>
-        </div>
-      );
-    }
-
-    const currentLogPerformance = {
-      responseTime: log.responseTime || 0,
-      status: log.statusCode,
-      method: log.method,
-      timestamp: log.timestamp
-    };
-
     return (
-      <div style={{ display: 'grid', gap: '20px' }}>
-        {/* Current Request Performance */}
-        <div style={{ 
-          background: '#f9fafb', 
-          padding: '16px', 
-          borderRadius: '8px',
-          border: '1px solid #e5e7eb'
+      <div>
+        <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>
+          Performance Analysis
+        </h3>
+        
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gap: '16px',
+          marginBottom: '24px'
         }}>
-          <h4 style={{ margin: '0 0 12px 0', color: '#374151', fontSize: '1rem' }}>
-            ⚡ Current Request Performance
-          </h4>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', 
-            gap: '12px'
+          <div style={{
+            padding: '16px',
+            backgroundColor: '#f9fafb',
+            borderRadius: '8px',
+            border: '1px solid #e5e7eb',
+            textAlign: 'center'
           }}>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Response Time:</strong>
-              <div style={{ 
-                marginTop: '4px', 
-                color: currentLogPerformance.responseTime > 1000 ? '#ef4444' : '#10b981',
-                fontWeight: '600',
-                fontSize: '1.1rem'
-              }}>
-                {currentLogPerformance.responseTime}ms
-              </div>
+            <div style={{ fontSize: '24px', fontWeight: '700', color: '#111827' }}>
+              {log.responseTime || 0}ms
             </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Status:</strong>
-              <div style={{ marginTop: '4px' }}>
-                <span style={{
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  background: getStatusColor(currentLogPerformance.status),
-                  color: 'white'
-                }}>
-                  {currentLogPerformance.status}
-                </span>
-              </div>
+            <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>
+              Response Time
             </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Method:</strong>
-              <div style={{ marginTop: '4px', color: '#374151', fontWeight: '500' }}>
-                {currentLogPerformance.method}
-              </div>
+          </div>
+
+          <div style={{
+            padding: '16px',
+            backgroundColor: '#f9fafb',
+            borderRadius: '8px',
+            border: '1px solid #e5e7eb',
+            textAlign: 'center'
+          }}>
+            <div style={{ fontSize: '24px', fontWeight: '700', color: getStatusColor(log.statusCode) }}>
+              {log.statusCode}
+            </div>
+            <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>
+              Status Code
+            </div>
+          </div>
+
+          <div style={{
+            padding: '16px',
+            backgroundColor: '#f9fafb',
+            borderRadius: '8px',
+            border: '1px solid #e5e7eb',
+            textAlign: 'center'
+          }}>
+            <div style={{ fontSize: '24px', fontWeight: '700', color: '#111827' }}>
+              {log.size || 0}
+            </div>
+            <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>
+              Response Size
             </div>
           </div>
         </div>
 
-        {/* Route Performance Comparison */}
-        <div style={{ 
-          background: '#fef7ff', 
-          padding: '16px', 
+        {/* Performance Recommendations */}
+        <div style={{
+          padding: '16px',
+          backgroundColor: '#fef3c7',
           borderRadius: '8px',
-          border: '1px solid #e879f9'
+          border: '1px solid #f59e0b',
+          marginBottom: '16px'
         }}>
-          <h4 style={{ margin: '0 0 12px 0', color: '#a21caf', fontSize: '1rem' }}>
-            📈 Route Performance Comparison
+          <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: '600', color: '#92400e' }}>
+            Performance Recommendations
           </h4>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', 
-            gap: '12px'
-          }}>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Route Average:</strong>
-              <div style={{ marginTop: '4px', color: '#374151', fontWeight: '600' }}>
-                {routeDebugInfo.summary.averageResponseTime}ms
-              </div>
-            </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Comparison:</strong>
-              <div style={{ marginTop: '4px' }}>
-                {currentLogPerformance.responseTime > routeDebugInfo.summary.averageResponseTime ? (
-                  <span style={{ color: '#ef4444', fontWeight: '600' }}>
-                    +{Math.round(((currentLogPerformance.responseTime - routeDebugInfo.summary.averageResponseTime) / routeDebugInfo.summary.averageResponseTime) * 100)}% slower
-                  </span>
-                ) : (
-                  <span style={{ color: '#10b981', fontWeight: '600' }}>
-                    {Math.round(((routeDebugInfo.summary.averageResponseTime - currentLogPerformance.responseTime) / routeDebugInfo.summary.averageResponseTime) * 100)}% faster
-                  </span>
-                )}
-              </div>
-            </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.875rem' }}>Total Requests:</strong>
-              <div style={{ marginTop: '4px', color: '#374151' }}>
-                {routeDebugInfo.summary.totalRequests}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Performance Insights */}
-        <div style={{ 
-          background: '#fff7ed', 
-          padding: '16px', 
-          borderRadius: '8px',
-          border: '1px solid #fed7aa'
-        }}>
-          <h4 style={{ margin: '0 0 12px 0', color: '#ea580c', fontSize: '1rem' }}>
-            🎯 Performance Insights
-          </h4>
-          <div style={{ fontSize: '0.875rem', color: '#374151', lineHeight: '1.6' }}>
-            {currentLogPerformance.responseTime > 1000 && (
-              <div style={{ marginBottom: '8px', color: '#ef4444' }}>
-                ⚠️ This request is slow (>1s). Consider optimization.
-              </div>
+          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#92400e' }}>
+            {log.responseTime > 1000 && (
+              <li>Response time is high. Consider optimizing database queries or caching.</li>
             )}
-            {currentLogPerformance.status >= 400 && (
-              <div style={{ marginBottom: '8px', color: '#ef4444' }}>
-                ❌ This request failed. Check error details in the Log Details tab.
-              </div>
+            {log.statusCode >= 400 && (
+              <li>Request failed. Check server logs for error details.</li>
             )}
-            {currentLogPerformance.responseTime < routeDebugInfo.summary.averageResponseTime * 0.5 && (
-              <div style={{ marginBottom: '8px', color: '#10b981' }}>
-                ✅ This request performed well - faster than average.
-              </div>
+            {log.size > 1000000 && (
+              <li>Response size is large. Consider pagination or data compression.</li>
             )}
-            <div style={{ color: '#6b7280' }}>
-              Route success rate: {routeDebugInfo.summary.successRate}%
-              {routeDebugInfo.summary.successRate < 95 && (
-                <span style={{ color: '#ef4444', marginLeft: '8px' }}>
-                  (Consider investigating frequent errors)
-                </span>
-              )}
-            </div>
-          </div>
+            {!log.responseTime && (
+              <li>No response time data available. Enable response time monitoring.</li>
+            )}
+          </ul>
         </div>
       </div>
     );
@@ -1087,105 +720,16 @@ const LogDetailModal = ({ log, onClose }) => {
 
   function renderTerminalTab() {
     return (
-      <div style={{ display: 'grid', gap: '20px' }}>
-        <div style={{ 
-          background: '#f9fafb', 
-          padding: '16px', 
-          borderRadius: '8px',
-          border: '1px solid #e5e7eb'
-        }}>
-          <h4 style={{ margin: '0 0 12px 0', color: '#374151', fontSize: '1rem' }}>
-            🖥️ Route Terminal Logs
-          </h4>
-          <p style={{ margin: '0 0 16px 0', color: '#6b7280', fontSize: '0.875rem' }}>
-            Real-time terminal view of route-specific logs. Monitor your route activity and identify failures instantly.
-          </p>
-          
-          <RouteTerminal 
-            route={getRoutePattern(log.path || log.url)}
-            requestId={log.id}
-            logs={routeTerminalLogs}
-          />
-
-          {/* Additional Terminal Stats */}
-          <div style={{ 
-            marginTop: '16px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-            gap: '12px',
-            padding: '12px',
-            backgroundColor: '#ffffff',
-            borderRadius: '6px',
-            border: '1px solid #e5e7eb'
-          }}>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.75rem' }}>Total Logs:</strong>
-              <div style={{ color: '#1f2937', fontWeight: '600' }}>{routeTerminalLogs.length}</div>
-            </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.75rem' }}>Errors:</strong>
-              <div style={{ 
-                color: routeTerminalLogs.filter(l => l.statusCode >= 400).length > 0 ? '#ef4444' : '#10b981',
-                fontWeight: '600' 
-              }}>
-                {routeTerminalLogs.filter(l => l.statusCode >= 400).length}
-              </div>
-            </div>
-            <div>
-              <strong style={{ color: '#6b7280', fontSize: '0.75rem' }}>Last Activity:</strong>
-              <div style={{ color: '#1f2937', fontSize: '0.875rem' }}>
-                {routeTerminalLogs.length > 0 ? 
-                  format(new Date(routeTerminalLogs[0].timestamp), 'HH:mm:ss') : 
-                  'No activity'
-                }
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div style={{ marginTop: '12px', display: 'flex', gap: '8px' }}>
-            <button
-              onClick={() => {
-                // Refresh terminal logs
-                const route = log.path || log.url;
-                monitoringApi.getRouteLogs(route, { limit: 50 })
-                  .then(res => setRouteTerminalLogs(res.logs || []))
-                  .catch(console.error);
-              }}
-              style={{
-                padding: '6px 12px',
-                backgroundColor: '#4f46e5',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                fontSize: '0.75rem',
-                cursor: 'pointer'
-              }}
-            >
-              🔄 Refresh Logs
-            </button>
-            <button
-              onClick={() => {
-                const route = log.path || log.url;
-                const terminalData = `Route: ${route}\nLogs: ${routeTerminalLogs.length}\n\n${routeTerminalLogs.map(l => 
-                  `[${format(new Date(l.timestamp), 'HH:mm:ss')}] ${l.method} ${l.statusCode} ${l.path} (${l.responseTime}ms)`
-                ).join('\n')}`;
-                navigator.clipboard.writeText(terminalData);
-              }}
-              style={{
-                padding: '6px 12px',
-                backgroundColor: '#6b7280',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                fontSize: '0.75rem',
-                cursor: 'pointer'
-              }}
-            >
-              📋 Copy Logs
-            </button>
-          </div>
-        </div>
+      <div>
+        <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: '600' }}>
+          Route Terminal
+        </h3>
+        
+        <RouteTerminal 
+          route={log.path || log.url}
+          requestId={log.id}
+          logs={routeTerminalLogs}
+        />
       </div>
     );
   }
