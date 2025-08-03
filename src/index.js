@@ -38,7 +38,9 @@ class MonitoringService {
       adminAuth: options.adminAuth || null,
       redisPrefix: options.redisPrefix || injectedConfig.redisPrefix,
       projectName: options.projectName || injectedConfig.projectName,
-      verbose: options.verbose !== undefined ? options.verbose : injectedConfig.verbose
+      verbose: options.verbose !== undefined ? options.verbose : injectedConfig.verbose,
+      database: options.database || null,
+      instanceIsolation: options.instanceIsolation !== undefined ? options.instanceIsolation : false
     };
     
     this.router = express.Router();
@@ -182,24 +184,28 @@ class MonitoringService {
       
       await this.cluster.initialize();
       
+      // Determine database configuration based on monitoring level and options
+      const databaseConfig = this.getDatabaseConfig();
+      console.log(`🗄️ Using database: ${databaseConfig.database}`);
+      console.log(`🔍 Monitoring level: ${this.level}`);
+      console.log(`📊 Instance isolation: ${this.config.instanceIsolation ? 'ENABLED' : 'DISABLED'}`);
+      
       // Setup persistent log store with MongoDB
-      console.log('💾 Settingup MongoDB-based log store...');
+      console.log('💾 Setting up MongoDB-based log store...');
       this.logStore = new LogStore({
         enablePersistence: true,
         enableDistributed: true,
         redisUrl: process.env.REDIS_URL,
         instanceId: this.instanceId,
-        database: {
-          type: 'mongodb',
-          url: process.env.MONGODB_URL,
-          database: 'sherlock'
-        },
+        database: databaseConfig,
         maxMemoryLogs: 5000,
         maxArchiveLogs: 100000,
         flushInterval: 15000,
         enableCompression: true,
         enableSampling: true,
-        samplingRate: 0.3
+        samplingRate: 0.3,
+        // Level 3: Enable cross-instance log sharing
+        enableCrossInstanceLogs: this.level === 'level3' && !this.config.instanceIsolation
       });
       
       await this.logStore.initialize();
@@ -313,6 +319,37 @@ class MonitoringService {
     } catch (error) {
       return false;
     }
+  }
+
+  /**
+   * Get database configuration based on monitoring level and options
+   */
+  getDatabaseConfig() {
+    // If database is explicitly configured in options, use it
+    if (this.config.database) {
+      return {
+        type: 'mongodb',
+        url: this.config.database.url || process.env.MONGODB_URL || 'mongodb://localhost:27017',
+        database: this.config.database.database || 'sherlock-monitoring'
+      };
+    }
+    
+    // Level 3: Use shared database for cross-instance logs
+    if (this.level === 'level3' && !this.config.instanceIsolation) {
+      return {
+        type: 'mongodb',
+        url: process.env.MONGODB_URL || 'mongodb://localhost:27017',
+        database: process.env.MONITORING_DATABASE || 'sherlock-monitoring'
+      };
+    }
+    
+    // Level 1/2 or Level 3 with isolation: Use instance-specific database
+    const instanceDb = `${this.config.projectName}-${this.instanceId}`;
+    return {
+      type: 'mongodb',
+      url: process.env.MONGODB_URL || 'mongodb://localhost:27017',
+      database: instanceDb
+    };
   }
 
   /**

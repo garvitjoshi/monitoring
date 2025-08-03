@@ -302,10 +302,13 @@ const EnhancedDashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading enhanced dashboard...</p>
+      <div className="app">
+        <div className="enhanced-header">
+          <div className="loading-message">
+            <div className="spinning" style={{ fontSize: '2rem', marginBottom: '1rem' }}>🔄</div>
+            <h3>Loading Enhanced Dashboard...</h3>
+            <p>Initializing monitoring system and fetching real-time data</p>
+          </div>
         </div>
       </div>
     );
@@ -313,12 +316,14 @@ const EnhancedDashboard = () => {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-        <div className="flex items-center">
-          <FiAlertTriangle className="text-red-400 mt-0.5 mr-3 text-xl" />
-          <div>
-            <h3 className="text-lg font-medium text-red-800">Error</h3>
-            <p className="text-red-700 mt-1">{error}</p>
+      <div className="app">
+        <div className="enhanced-header">
+          <div className="error-message enhanced-error">
+            <FiAlertTriangle size={24} style={{ marginRight: '12px' }} />
+            <div>
+              <h3>Error Loading Dashboard</h3>
+              <p>{error}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -326,97 +331,165 @@ const EnhancedDashboard = () => {
   }
 
   return (
-    <div className={`space-y-6 ${isFullscreen ? 'fixed inset-0 bg-white z-50 overflow-auto' : ''}`}>
-      {/* Header */}
-      <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">🚀 Enhanced Monitoring Dashboard</h1>
-            <p className="text-gray-600 mt-1">Real-time system monitoring and analytics</p>
+    <div className={`app ${isFullscreen ? 'fullscreen' : ''}`}>
+      {/* Enhanced Header */}
+      <div className="enhanced-header">
+        <div className="header-top">
+          <div className="header-left">
+            <h1 className="header-title">
+              🚀 Enhanced Monitoring Dashboard
+            </h1>
+            <p className="header-subtitle">
+              Real-time system monitoring and analytics
+            </p>
           </div>
           
-          <div className="flex items-center space-x-4">
-            <div className="text-right">
-              <p className="text-sm text-gray-500">Current Time</p>
-              <p className="text-lg font-semibold text-gray-900">
+          <div className="header-right">
+            <div className="time-display">
+              <FiClock size={16} />
+              <span className="current-time">
                 {currentTime.toLocaleTimeString()}
-              </p>
+              </span>
             </div>
             
             <button
               onClick={optimizeSystem}
-              className="flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl"
+              className="enhanced-refresh-btn"
+              style={{
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                color: 'white',
+                border: 'none',
+                padding: '8px 16px',
+                borderRadius: '12px',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
             >
-              <FiZap className="mr-2" />
+              <FiZap size={16} />
               Optimize System
             </button>
             
             <button
               onClick={handleRefresh}
-              className="flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 transition-all duration-200 shadow-lg hover:shadow-xl"
+              className="enhanced-refresh-btn"
+              style={{
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                color: 'white',
+                border: 'none',
+                padding: '8px 16px',
+                borderRadius: '12px',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
             >
-              <FiRefreshCw className="mr-2" />
+              <FiRefreshCw size={16} />
               Refresh
             </button>
             
             <button
               onClick={() => setIsFullscreen(!isFullscreen)}
-              className="flex items-center px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 shadow-lg hover:shadow-xl"
+              className="enhanced-refresh-btn"
+              style={{
+                background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+                color: 'white',
+                border: 'none',
+                padding: '8px 16px',
+                borderRadius: '12px',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
             >
-              {isFullscreen ? <FiMinimize2 className="mr-2" /> : <FiMaximize2 className="mr-2" />}
+              {isFullscreen ? <FiMinimize2 size={16} /> : <FiMaximize2 size={16} />}
               {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
             </button>
           </div>
+        </div>
+        
+        <div className="header-controls">
+          <label className="enhanced-auto-refresh">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+            />
+            Auto-refresh: 5s
+          </label>
         </div>
       </div>
 
       {/* System Health Overview */}
       {systemHealth && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className={`bg-white rounded-xl shadow-lg p-6 border-2 ${getHealthBg(systemHealth.status)}`}>
-            <div className="flex items-center">
-              <FiActivity className="text-blue-500 mr-3 text-2xl" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Overall Status</p>
-                <p className={`text-xl font-bold ${getHealthColor(systemHealth.status)}`}>
-                  {systemHealth.status}
-                </p>
+        <div className="metrics-grid">
+          <div className={`metric-card ${getHealthBg(systemHealth.status)}`}>
+            <div className="metric-card-gradient">
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <FiActivity className="text-blue-500 mr-3" style={{ fontSize: '2rem' }} />
+                <div>
+                  <h3 className="metric-label">Overall Status</h3>
+                  <div className={`metric-value ${getHealthColor(systemHealth.status)}`}>
+                    {systemHealth.status}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className={`bg-white rounded-xl shadow-lg p-6 border-2 ${getHealthBg(systemHealth.components?.database)}`}>
-            <div className="flex items-center">
-              <FiDatabase className="text-green-500 mr-3 text-2xl" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Database</p>
-                <p className={`text-xl font-bold ${getHealthColor(systemHealth.components?.database)}`}>
-                  {systemHealth.components?.database || 'unknown'}
-                </p>
+          <div className={`metric-card ${getHealthBg(systemHealth.components?.database)}`}>
+            <div className="metric-card-gradient">
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <FiDatabase className="text-green-500 mr-3" style={{ fontSize: '2rem' }} />
+                <div>
+                  <h3 className="metric-label">Database</h3>
+                  <div className={`metric-value ${getHealthColor(systemHealth.components?.database)}`}>
+                    {systemHealth.components?.database || 'unknown'}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className={`bg-white rounded-xl shadow-lg p-6 border-2 ${getHealthBg(systemHealth.components?.persistence)}`}>
-            <div className="flex items-center">
-              <FiHardDrive className="text-purple-500 mr-3 text-2xl" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Persistence</p>
-                <p className={`text-xl font-bold ${getHealthColor(systemHealth.components?.persistence)}`}>
-                  {systemHealth.components?.persistence || 'unknown'}
-                </p>
+          <div className={`metric-card ${getHealthBg(systemHealth.components?.persistence)}`}>
+            <div className="metric-card-gradient">
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <FiHardDrive className="text-purple-500 mr-3" style={{ fontSize: '2rem' }} />
+                <div>
+                  <h3 className="metric-label">Persistence</h3>
+                  <div className={`metric-value ${getHealthColor(systemHealth.components?.persistence)}`}>
+                    {systemHealth.components?.persistence || 'unknown'}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className={`bg-white rounded-xl shadow-lg p-6 border-2 ${getHealthBg(systemHealth.components?.memory)}`}>
-            <div className="flex items-center">
-              <FiCpu className="text-orange-500 mr-3 text-2xl" />
-              <div>
-                <p className="text-sm font-medium text-gray-600">Memory</p>
-                <p className={`text-xl font-bold ${getHealthColor(systemHealth.components?.memory)}`}>
-                  {systemHealth.components?.memory || 'unknown'}
-                </p>
+          <div className={`metric-card ${getHealthBg(systemHealth.components?.memory)}`}>
+            <div className="metric-card-gradient">
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <FiCpu className="text-orange-500 mr-3" style={{ fontSize: '2rem' }} />
+                <div>
+                  <h3 className="metric-label">Memory</h3>
+                  <div className={`metric-value ${getHealthColor(systemHealth.components?.memory)}`}>
+                    {systemHealth.components?.memory || 'unknown'}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -425,27 +498,39 @@ const EnhancedDashboard = () => {
 
       {/* Real-time Analytics */}
       {realTimeAnalytics && (
-        <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-            <FiBarChart2 className="mr-2 text-blue-500" />
-            Real-time Analytics
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div className="text-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg border border-blue-200">
-              <p className="text-sm text-gray-600 mb-2">Current Time</p>
-              <p className="text-2xl font-bold text-blue-600">{realTimeAnalytics.currentTime}</p>
-            </div>
-            <div className="text-center p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200">
-              <p className="text-sm text-gray-600 mb-2">Requests This Minute</p>
-              <p className="text-2xl font-bold text-green-600">{realTimeAnalytics.requestsThisMinute}</p>
-            </div>
-            <div className="text-center p-4 bg-gradient-to-br from-red-50 to-red-100 rounded-lg border border-red-200">
-              <p className="text-sm text-gray-600 mb-2">Errors This Minute</p>
-              <p className="text-2xl font-bold text-red-600">{realTimeAnalytics.errorsThisMinute}</p>
-            </div>
-            <div className="text-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg border border-purple-200">
-              <p className="text-sm text-gray-600 mb-2">Active Users</p>
-              <p className="text-2xl font-bold text-purple-600">{realTimeAnalytics.activeUsers}</p>
+        <div className="card">
+          <div className="card-header">
+            <h3>
+              <FiBarChart2 size={20} />
+              Real-time Analytics
+            </h3>
+          </div>
+          <div className="card-content">
+            <div className="metrics-grid">
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">Current Time</h3>
+                  <div className="metric-value">{realTimeAnalytics.currentTime}</div>
+                </div>
+              </div>
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">Requests This Minute</h3>
+                  <div className="metric-value">{realTimeAnalytics.requestsThisMinute}</div>
+                </div>
+              </div>
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">Errors This Minute</h3>
+                  <div className="metric-value">{realTimeAnalytics.errorsThisMinute}</div>
+                </div>
+              </div>
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">Active Users</h3>
+                  <div className="metric-value">{realTimeAnalytics.activeUsers}</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -453,141 +538,155 @@ const EnhancedDashboard = () => {
 
       {/* Enhanced Metrics Grid */}
       {enhancedMetrics && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Performance Metrics */}
-          <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-              <FiTarget className="mr-2 text-green-500" />
-              Performance Metrics
-            </h2>
-            {enhancedMetrics.performance?.responseTime && (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-green-50 to-green-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Average Response Time</span>
-                  <span className="font-bold text-green-600">{enhancedMetrics.performance.responseTime.average?.toFixed(2)}ms</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Min Response Time</span>
-                  <span className="font-bold text-blue-600">{enhancedMetrics.performance.responseTime.min}ms</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Max Response Time</span>
-                  <span className="font-bold text-orange-600">{enhancedMetrics.performance.responseTime.max}ms</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg">
-                  <span className="text-sm text-gray-600">P95 Response Time</span>
-                  <span className="font-bold text-purple-600">{enhancedMetrics.performance.responseTime.percentiles?.p95}ms</span>
-                </div>
+        <div className="dashboard-content">
+          <div className="main-content">
+            {/* Performance Metrics */}
+            <div className="card">
+              <div className="card-header">
+                <h3>
+                  <FiTarget size={20} />
+                  Performance Metrics
+                </h3>
               </div>
-            )}
-          </div>
+              <div className="card-content">
+                {enhancedMetrics.performance?.responseTime && (
+                  <div className="metrics-grid">
+                    <div className="metric-item">
+                      <span className="metric-label">Average Response Time</span>
+                      <span className="metric-value">{enhancedMetrics.performance.responseTime.average?.toFixed(2)}ms</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">Min Response Time</span>
+                      <span className="metric-value">{enhancedMetrics.performance.responseTime.min}ms</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">Max Response Time</span>
+                      <span className="metric-value">{enhancedMetrics.performance.responseTime.max}ms</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">P95 Response Time</span>
+                      <span className="metric-value">{enhancedMetrics.performance.responseTime.percentiles?.p95}ms</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
 
-          {/* Business Metrics */}
-          <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-            <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-              <FiUsers className="mr-2 text-purple-500" />
-              Business Metrics
-            </h2>
-            {enhancedMetrics.business && (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Active Users</span>
-                  <span className="font-bold text-purple-600">{enhancedMetrics.business.activeUsers}</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-indigo-50 to-indigo-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Top Routes</span>
-                  <span className="font-bold text-indigo-600">{enhancedMetrics.business.topRoutes?.length || 0}</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-pink-50 to-pink-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Top Errors</span>
-                  <span className="font-bold text-pink-600">{enhancedMetrics.business.topErrors?.length || 0}</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-lg">
-                  <span className="text-sm text-gray-600">Success Rate</span>
-                  <span className="font-bold text-yellow-600">{enhancedMetrics.businessMetrics?.successRate?.toFixed(1) || 0}%</span>
-                </div>
+            {/* Business Metrics */}
+            <div className="card">
+              <div className="card-header">
+                <h3>
+                  <FiUsers size={20} />
+                  Business Metrics
+                </h3>
               </div>
-            )}
+              <div className="card-content">
+                {enhancedMetrics.business && (
+                  <div className="metrics-grid">
+                    <div className="metric-item">
+                      <span className="metric-label">Active Users</span>
+                      <span className="metric-value">{enhancedMetrics.business.activeUsers}</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">Top Routes</span>
+                      <span className="metric-value">{enhancedMetrics.business.topRoutes?.length || 0}</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">Top Errors</span>
+                      <span className="metric-value">{enhancedMetrics.business.topErrors?.length || 0}</span>
+                    </div>
+                    <div className="metric-item">
+                      <span className="metric-label">Success Rate</span>
+                      <span className="metric-value">{enhancedMetrics.businessMetrics?.successRate?.toFixed(1) || 0}%</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
 
       {/* System Status */}
       {enhancedMetrics?.system && (
-        <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-            <FiShield className="mr-2 text-gray-500" />
-            System Status
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Memory Status */}
-            <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg border border-blue-200">
-              <h3 className="text-lg font-medium text-gray-700 mb-4 flex items-center">
-                <FiCpu className="mr-2 text-blue-500" />
-                Memory
-              </h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Memory Logs</span>
-                  <span className="font-semibold text-blue-600">{enhancedMetrics.system.memory?.logs?.memory || 0}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Archived Logs</span>
-                  <span className="font-semibold text-blue-600">{enhancedMetrics.system.memory?.logs?.archived || 0}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Heap Usage</span>
-                  <span className="font-semibold text-blue-600">{formatMemory(enhancedMetrics.system.memory?.system?.heapUsed || 0)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Configuration Status */}
-            <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200">
-              <h3 className="text-lg font-medium text-gray-700 mb-4 flex items-center">
-                <FiSettings className="mr-2 text-green-500" />
-                Configuration
-              </h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Persistence</span>
-                  <span className={`font-semibold ${enhancedMetrics.system.configuration?.persistence ? 'text-green-600' : 'text-red-600'}`}>
-                    {enhancedMetrics.system.configuration?.persistence ? 'ON' : 'OFF'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Database</span>
-                  <span className={`font-semibold ${enhancedMetrics.system.configuration?.database ? 'text-green-600' : 'text-red-600'}`}>
-                    {enhancedMetrics.system.configuration?.database ? 'ON' : 'OFF'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Sampling</span>
-                  <span className={`font-semibold ${enhancedMetrics.system.configuration?.sampling ? 'text-green-600' : 'text-red-600'}`}>
-                    {enhancedMetrics.system.configuration?.sampling ? 'ON' : 'OFF'}
-                  </span>
+        <div className="card">
+          <div className="card-header">
+            <h3>
+              <FiShield size={20} />
+              System Status
+            </h3>
+          </div>
+          <div className="card-content">
+            <div className="metrics-grid">
+              {/* Memory Status */}
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">
+                    <FiCpu size={16} style={{ marginRight: '8px' }} />
+                    Memory
+                  </h3>
+                  <div className="metric-item">
+                    <span className="metric-label">Memory Logs</span>
+                    <span className="metric-value">{enhancedMetrics.system.memory?.logs?.memory || 0}</span>
+                  </div>
+                  <div className="metric-item">
+                    <span className="metric-label">Archived Logs</span>
+                    <span className="metric-value">{enhancedMetrics.system.memory?.logs?.archived || 0}</span>
+                  </div>
+                  <div className="metric-item">
+                    <span className="metric-label">Heap Usage</span>
+                    <span className="metric-value">{formatMemory(enhancedMetrics.system.memory?.system?.heapUsed || 0)}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Performance Status */}
-            <div className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg border border-purple-200">
-              <h3 className="text-lg font-medium text-gray-700 mb-4 flex items-center">
-                <FiTrendingUp className="mr-2 text-purple-500" />
-                Performance
-              </h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Error Rate</span>
-                  <span className="font-semibold text-purple-600">{enhancedMetrics.errorRate || 0}%</span>
+              {/* Configuration Status */}
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">
+                    <FiSettings size={16} style={{ marginRight: '8px' }} />
+                    Configuration
+                  </h3>
+                  <div className="metric-item">
+                    <span className="metric-label">Persistence</span>
+                    <span className={`metric-value ${enhancedMetrics.system.configuration?.persistence ? 'text-green-500' : 'text-red-500'}`}>
+                      {enhancedMetrics.system.configuration?.persistence ? 'ON' : 'OFF'}
+                    </span>
+                  </div>
+                  <div className="metric-item">
+                    <span className="metric-label">Database</span>
+                    <span className={`metric-value ${enhancedMetrics.system.configuration?.database ? 'text-green-500' : 'text-red-500'}`}>
+                      {enhancedMetrics.system.configuration?.database ? 'ON' : 'OFF'}
+                    </span>
+                  </div>
+                  <div className="metric-item">
+                    <span className="metric-label">Sampling</span>
+                    <span className={`metric-value ${enhancedMetrics.system.configuration?.sampling ? 'text-green-500' : 'text-red-500'}`}>
+                      {enhancedMetrics.system.configuration?.sampling ? 'ON' : 'OFF'}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Success Rate</span>
-                  <span className="font-semibold text-purple-600">{enhancedMetrics.businessMetrics?.successRate?.toFixed(1) || 0}%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-600">Throughput</span>
-                  <span className="font-semibold text-purple-600">{enhancedMetrics.businessMetrics?.throughput?.toFixed(1) || 0} req/s</span>
+              </div>
+
+              {/* Performance Status */}
+              <div className="metric-card">
+                <div className="metric-card-gradient">
+                  <h3 className="metric-label">
+                    <FiTrendingUp size={16} style={{ marginRight: '8px' }} />
+                    Performance
+                  </h3>
+                  <div className="metric-item">
+                    <span className="metric-label">Error Rate</span>
+                    <span className="metric-value">{enhancedMetrics.errorRate || 0}%</span>
+                  </div>
+                  <div className="metric-item">
+                    <span className="metric-label">Success Rate</span>
+                    <span className="metric-value">{enhancedMetrics.businessMetrics?.successRate?.toFixed(1) || 0}%</span>
+                  </div>
+                  <div className="metric-item">
+                    <span className="metric-label">Throughput</span>
+                    <span className="metric-value">{enhancedMetrics.businessMetrics?.throughput?.toFixed(1) || 0} req/s</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -597,80 +696,92 @@ const EnhancedDashboard = () => {
 
       {/* Alerts Section */}
       {alerts.length > 0 && (
-        <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-            <FiAlertTriangle className="mr-2 text-red-500" />
-            Recent Alerts
-          </h2>
-          <div className="space-y-3">
-            {alerts.slice(0, 5).map((alert, index) => (
-              <div key={index} className="p-4 bg-gradient-to-r from-red-50 to-red-100 rounded-lg border border-red-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-red-800">{alert.message}</p>
-                    <p className="text-sm text-red-600">{new Date(alert.timestamp).toLocaleString()}</p>
+        <div className="card">
+          <div className="card-header">
+            <h3>
+              <FiAlertTriangle size={20} />
+              Recent Alerts
+            </h3>
+          </div>
+          <div className="card-content">
+            <div className="metrics-grid">
+              {alerts.slice(0, 5).map((alert, index) => (
+                <div key={index} className="metric-card">
+                  <div className="metric-card-gradient">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <h4 className="metric-label">{alert.message}</h4>
+                        <p className="metric-value" style={{ fontSize: '0.875rem', color: '#6b7280' }}>
+                          {new Date(alert.timestamp).toLocaleString()}
+                        </p>
+                      </div>
+                      <span className={`metric-status ${alert.severity === 'high' ? 'error' : 'warning'}`}>
+                        {alert.severity}
+                      </span>
+                    </div>
                   </div>
-                  <span className={`px-2 py-1 text-xs rounded-full ${
-                    alert.severity === 'high' ? 'bg-red-200 text-red-800' : 'bg-yellow-200 text-yellow-800'
-                  }`}>
-                    {alert.severity}
-                  </span>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       )}
 
       {/* Plugins */}
-      <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-          <FiZap className="mr-2 text-yellow-500" />
-          Plugins
-        </h2>
-        {plugins.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {plugins.map((plugin, index) => (
-              <div key={index} className="p-4 bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 hover:shadow-md transition-shadow">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-medium text-gray-900">{plugin.name}</h3>
-                  <span className={`px-2 py-1 text-xs rounded-full ${
-                    plugin.enabled ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
-                    {plugin.enabled ? 'Active' : 'Inactive'}
-                  </span>
+      <div className="card">
+        <div className="card-header">
+          <h3>
+            <FiZap size={20} />
+            Plugins
+          </h3>
+        </div>
+        <div className="card-content">
+          {plugins.length > 0 ? (
+            <div className="metrics-grid">
+              {plugins.map((plugin, index) => (
+                <div key={index} className="metric-card">
+                  <div className="metric-card-gradient">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                      <h4 className="metric-label">{plugin.name}</h4>
+                      <span className={`metric-status ${plugin.enabled ? 'ok' : 'error'}`}>
+                        {plugin.enabled ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <p className="metric-value" style={{ fontSize: '0.875rem', color: '#6b7280', marginBottom: '8px' }}>
+                      {plugin.description}
+                    </p>
+                    <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
+                      Version: {plugin.version} | Status: {plugin.status}
+                    </div>
+                  </div>
                 </div>
-                <p className="text-sm text-gray-600 mb-3">{plugin.description}</p>
-                <div className="text-xs text-gray-500">
-                  Version: {plugin.version} | Status: {plugin.status}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <FiZap className="text-gray-400 text-4xl mx-auto mb-4" />
-            <p className="text-gray-500">No plugins available</p>
-          </div>
-        )}
+              ))}
+            </div>
+          ) : (
+            <div className="no-data">
+              <FiZap size={48} style={{ color: '#9ca3af', marginBottom: '1rem' }} />
+              <p>No plugins available</p>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Auto-refresh toggle */}
-      <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-200">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <FiClock className="mr-2 text-blue-500" />
-            <span className="text-gray-700">Auto-refresh every 5 seconds</span>
+      <div className="card">
+        <div className="card-content">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <FiClock size={16} style={{ marginRight: '8px', color: '#3b82f6' }} />
+              <span style={{ color: '#374151' }}>Auto-refresh every 5 seconds</span>
+            </div>
+            <label className="enhanced-auto-refresh">
+              <input
+                type="checkbox"
+                checked={autoRefresh}
+                onChange={(e) => setAutoRefresh(e.target.checked)}
+              />
+            </label>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={autoRefresh}
-              onChange={(e) => setAutoRefresh(e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-          </label>
         </div>
       </div>
     </div>

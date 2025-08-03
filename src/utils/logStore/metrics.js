@@ -163,8 +163,13 @@ export class MetricsLogStore extends DatabaseLogStore {
    * Detect anomalies in log patterns
    */
   detectAnomalies(logEntry) {
+    // Ensure logEntry exists and has required properties
+    if (!logEntry || typeof logEntry !== 'object') {
+      return;
+    }
+
     // Response time anomalies
-    if (logEntry.responseTime) {
+    if (logEntry.responseTime && typeof logEntry.responseTime === 'number') {
       const rtMetrics = this.performanceMetrics.get('responseTime');
       if (rtMetrics && rtMetrics.count > 10) {
         const mean = rtMetrics.sum / rtMetrics.count;
@@ -178,14 +183,16 @@ export class MetricsLogStore extends DatabaseLogStore {
     }
     
     // Error rate anomalies
-    const timeKey = `${new Date(logEntry.timestamp).getHours()}:${new Date(logEntry.timestamp).getMinutes()}`;
-    const rateMetrics = this.performanceMetrics.get('requestRate');
-    if (rateMetrics && rateMetrics.has(timeKey)) {
-      const timeMetrics = rateMetrics.get(timeKey);
-      const errorRate = timeMetrics.count > 0 ? timeMetrics.errors / timeMetrics.count : 0;
-      
-      if (errorRate > 0.1) { // 10% error rate threshold
-        console.warn(`🚨 [Anomaly] High error rate: ${(errorRate * 100).toFixed(1)}% in time slot ${timeKey}`);
+    if (logEntry.timestamp) {
+      const timeKey = `${new Date(logEntry.timestamp).getHours()}:${new Date(logEntry.timestamp).getMinutes()}`;
+      const rateMetrics = this.performanceMetrics.get('requestRate');
+      if (rateMetrics && rateMetrics.has(timeKey)) {
+        const timeMetrics = rateMetrics.get(timeKey);
+        const errorRate = timeMetrics.count > 0 ? timeMetrics.errors / timeMetrics.count : 0;
+        
+        if (errorRate > 0.1) { // 10% error rate threshold
+          console.warn(`🚨 [Anomaly] High error rate: ${(errorRate * 100).toFixed(1)}% in time slot ${timeKey}`);
+        }
       }
     }
   }

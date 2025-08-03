@@ -143,6 +143,12 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
       return;
     }
 
+    // Check if API is initialized
+    if (!monitoringApi.routes || !monitoringApi.routes.stream) {
+      console.log('⏳ Waiting for API initialization in LogViewer...');
+      return;
+    }
+
     const eventSource = monitoringApi.createLogStream();
     eventSourceRef.current = eventSource;
 

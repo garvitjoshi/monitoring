@@ -19,16 +19,111 @@ export default function setupRoutes(logStore, cluster = null) {
   const enhancedRoutes = setupEnhancedRoutes(logStore, cluster);
   router.use('/', enhancedRoutes);
 
-  // Health check
+  // Health check endpoint with proper heap limit
   router.get('/health', (req, res) => {
+    const memoryUsage = process.memoryUsage();
+    
+    // Get the actual heap limit - check if heapLimit is available, otherwise use 8GB default
+    let heapLimit = memoryUsage.heapLimit;
+    
+    // If heapLimit is not available or is 0, use the 8GB default from sherlock-BE
+    if (!heapLimit || heapLimit === 0) {
+      // Check if we're running with the 8GB heap limit from sherlock-BE
+      const v8Flags = process.execArgv || [];
+      const maxOldSpaceSize = v8Flags.find(arg => arg.includes('--max-old-space-size'));
+      
+      if (maxOldSpaceSize) {
+        const sizeMatch = maxOldSpaceSize.match(/--max-old-space-size=(\d+)/);
+        if (sizeMatch) {
+          heapLimit = parseInt(sizeMatch[1]) * 1024 * 1024; // Convert MB to bytes
+        }
+      }
+      
+      // If still not found, use 8GB default
+      if (!heapLimit || heapLimit === 0) {
+        heapLimit = 8 * 1024 * 1024 * 1024; // 8GB in bytes
+      }
+    }
+    
     res.json({
       status: 'healthy',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
-      memory: process.memoryUsage(),
-      logStore: logStore ? 'active' : 'inactive',
-      cluster: cluster ? 'active' : 'inactive'
+      memory: {
+        heapUsed: memoryUsage.heapUsed,
+        heapTotal: memoryUsage.heapTotal,
+        heapLimit: heapLimit,
+        heapUtilization: (memoryUsage.heapUsed / heapLimit * 100).toFixed(1),
+        external: memoryUsage.external,
+        rss: memoryUsage.rss
+      },
+      system: {
+        platform: process.platform,
+        version: process.version,
+        pid: process.pid,
+        nodeEnv: process.env.NODE_ENV || 'development'
+      },
+      monitoring: {
+        level: process.env.MONITORING_LEVEL || 'level3',
+        instanceId: logStore?.config?.instanceId || 'unknown',
+        logsCount: logStore?.memoryLogs?.length || 0,
+        archivedCount: logStore?.archivedLogs?.length || 0
+      }
     });
+  });
+
+  // Configuration endpoint for frontend
+  router.get('/config', (req, res) => {
+    try {
+      // Get the actual basePath from the logStore config
+      const basePath = logStore?.config?.basePath || '/monitoring';
+      
+      const config = {
+        baseUrl: basePath,
+        routes: {
+          health: '/health',
+          logs: '/logs',
+          metrics: '/metrics',
+          console: '/console-logs',
+          stream: '/stream',
+          consoleStream: '/console-stream',
+          export: '/export',
+          instances: '/instances',
+          analytics: {
+            routes: '/analytics/routes',
+            errors: '/analytics/errors'
+          },
+          debug: {
+            route: '/debug/route',
+            performance: '/performance/route'
+          }
+        },
+        projectName: logStore?.config?.projectName || 'sherlock-monitoring',
+        instanceId: logStore?.config?.instanceId || 'unknown',
+        level: process.env.MONITORING_LEVEL || 'level3',
+        timestamp: new Date().toISOString()
+      };
+      
+      res.json(config);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch configuration', message: error.message });
+    }
+  });
+
+  // Instances endpoint for Level 3 monitoring
+  router.get('/instances', (req, res) => {
+    try {
+      // Get all instances from the database
+      const instances = logStore.getInstances ? logStore.getInstances() : [];
+      
+      res.json({
+        instances: instances,
+        total: instances.length,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch instances', message: error.message });
+    }
   });
 
   // Direct metrics endpoint (for React dashboard compatibility)

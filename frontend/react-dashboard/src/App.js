@@ -7,6 +7,7 @@ import SystemStatus from './components/SystemStatus';
 import LogDetailModal from './components/LogDetailModal';
 import TerminalLogs from './components/TerminalLogs';
 import EnhancedDashboard from './components/EnhancedDashboard';
+import InstanceFilter from './components/InstanceFilter';
 import { monitoringApi } from './utils/api';
 import { PerformanceMonitor, optimizeMemoryUsage, debounce } from './utils/performance';
 
@@ -23,6 +24,11 @@ function App() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [performanceMetrics, setPerformanceMetrics] = useState(null);
   const [showEnhancedDashboard, setShowEnhancedDashboard] = useState(false);
+  
+  // Instance filtering for Level 3 monitoring
+  const [availableInstances, setAvailableInstances] = useState([]);
+  const [selectedInstance, setSelectedInstance] = useState('all');
+  const [isLevel3Monitoring, setIsLevel3Monitoring] = useState(false);
 
   // Initialize performance monitor
   const performanceMonitor = useMemo(() => new PerformanceMonitor(), []);
@@ -70,12 +76,47 @@ function App() {
     return () => clearInterval(interval);
   }, [performanceMonitor]);
 
+  // Initialize API configuration
+  useEffect(() => {
+    const initializeAPI = async () => {
+      try {
+        await monitoringApi.initialize();
+        console.log('✅ API configuration initialized');
+      } catch (error) {
+        console.error('❌ Failed to initialize API configuration:', error);
+      }
+    };
+    
+    initializeAPI();
+  }, []);
+
   const fetchData = useCallback(async () => {
     try {
       setError(null);
+      
+      // Check if this is Level 3 monitoring (shared database)
+      const config = monitoringApi.getConfig();
+      const isLevel3 = config.config?.level === 'level3' && !config.config?.instanceIsolation;
+      setIsLevel3Monitoring(isLevel3);
+      
+      // Get available instances for Level 3 monitoring
+      if (isLevel3) {
+        try {
+          const instancesResponse = await monitoringApi.getInstances();
+          setAvailableInstances(instancesResponse.instances || []);
+        } catch (error) {
+          console.log('⚠️ Could not fetch instances, using default');
+          setAvailableInstances([]);
+        }
+      }
+      
+      // Fetch data with instance filter
       const [metricsData, logsData] = await Promise.all([
-        monitoringApi.getMetrics(),
-        monitoringApi.getLogs({ limit: 50 })
+        monitoringApi.getMetrics(selectedInstance !== 'all' ? { instanceId: selectedInstance } : {}),
+        monitoringApi.getLogs({ 
+          limit: 50,
+          ...(selectedInstance !== 'all' ? { instanceId: selectedInstance } : {})
+        })
       ]);
       
       setMetrics(metricsData);
@@ -88,7 +129,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedInstance]);
 
   // Debounced refresh function for better performance
   const debouncedRefresh = useMemo(() => debounce(fetchData, 300), [fetchData]);
@@ -214,15 +255,6 @@ function App() {
             <button 
               className="gradient-change-btn" 
               onClick={handleGradientChange}
-              style={{ 
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                border: 'none',
-                color: 'white',
-                fontSize: '0.875rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
-              }}
             >
               <span>🌈</span>
             </button>
@@ -231,24 +263,9 @@ function App() {
         
         <div className="header-controls">
           <button 
-            className="refresh-btn enhanced-refresh-btn" 
+            className="enhanced-refresh-btn" 
             onClick={handleRefresh}
             disabled={loading}
-            style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: 'white',
-              border: 'none',
-              padding: '8px 16px',
-              borderRadius: '12px',
-              fontSize: '0.875rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease',
-              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
           >
             <FiRefreshCw size={16} className={loading ? 'spinning' : ''} />
             {loading ? 'Refreshing...' : 'Refresh'}
@@ -257,7 +274,7 @@ function App() {
           {/* Manual Gradient Change Button for Testing */}
           {/* This button is now moved to the header-right */}
           
-          <label className="auto-refresh enhanced-auto-refresh">
+          <label className="enhanced-auto-refresh">
             <input
               type="checkbox"
               checked={autoRefresh}
@@ -267,19 +284,8 @@ function App() {
           </label>
           
           <button
+            className="enhanced-toggle-btn"
             onClick={() => setShowEnhancedDashboard(!showEnhancedDashboard)}
-            style={{
-              background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-              color: 'white',
-              border: 'none',
-              padding: '8px 16px',
-              borderRadius: '12px',
-              fontSize: '0.875rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease',
-              boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)'
-            }}
           >
             {showEnhancedDashboard ? '📊 Classic View' : '🚀 Enhanced View'}
           </button>
@@ -322,6 +328,15 @@ function App() {
 
           <div className="dashboard-content">
             <div className="main-content">
+              {/* Instance Filter for Level 3 Monitoring */}
+              <InstanceFilter
+                availableInstances={availableInstances}
+                selectedInstance={selectedInstance}
+                onInstanceChange={setSelectedInstance}
+                isLevel3Monitoring={isLevel3Monitoring}
+                totalInstances={availableInstances.length}
+              />
+              
               <LogViewer 
                 initialLogs={logs}
                 onRefresh={fetchData}

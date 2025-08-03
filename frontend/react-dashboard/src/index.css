@@ -1119,4 +1119,127 @@ code {
 .gradient-change-btn span {
   position: relative;
   z-index: 1;
+}
+
+.enhanced-toggle-btn {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.enhanced-toggle-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
+}
+
+.enhanced-toggle-btn:active {
+  transform: translateY(0);
+}
+
+/* Instance Filter Styles */
+.instance-filter {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.instance-filter-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.instance-icon {
+  color: #10b981;
+  font-size: 16px;
+}
+
+.instance-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.instance-count {
+  font-size: 12px;
+  color: #94a3b8;
+  background: rgba(16, 185, 129, 0.2);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.instance-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.instance-select {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #e2e8f0;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.instance-select:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.instance-select:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+.instance-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.instance-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.instance-status.all {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.instance-status.specific {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+.instance-status svg {
+  font-size: 12px;
 } 

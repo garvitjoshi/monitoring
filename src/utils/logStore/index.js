@@ -99,6 +99,76 @@ export class LogStore extends MetricsLogStore {
   }
 
   /**
+   * Get all available instances for Level 3 monitoring
+   */
+  getInstances() {
+    try {
+      // For Level 3 monitoring, return instances from the database
+      if (this.config.database && this.client) {
+        // This would typically query the database for all unique instances
+        // For now, return the current instance and any others we know about
+        const instances = [
+          {
+            id: this.config.instanceId || 'unknown',
+            name: this.config.projectName || 'sherlock-monitoring',
+            projectName: this.config.projectName || 'sherlock-monitoring',
+            level: this.config.level || 'level3',
+            database: this.config.database?.database || 'sherlock-monitoring',
+            lastSeen: new Date().toISOString(),
+            status: 'active'
+          }
+        ];
+        
+        // If we have cross-instance logs enabled, we could add more instances here
+        if (this.config.enableCrossInstanceLogs) {
+          // This would query the database for other instances
+          // For demonstration, we'll add a few mock instances
+          const mockInstances = [
+            {
+              id: 'instance-mock-1',
+              name: 'sherlock-api-1',
+              projectName: 'sherlock-api-1',
+              level: 'level3',
+              database: this.config.database?.database || 'sherlock-monitoring',
+              lastSeen: new Date().toISOString(),
+              status: 'active'
+            },
+            {
+              id: 'instance-mock-2',
+              name: 'sherlock-api-2',
+              projectName: 'sherlock-api-2',
+              level: 'level3',
+              database: this.config.database?.database || 'sherlock-monitoring',
+              lastSeen: new Date().toISOString(),
+              status: 'active'
+            }
+          ];
+          
+          instances.push(...mockInstances);
+        }
+        
+        return instances;
+      }
+      
+      // For Level 1/2 monitoring, return only the current instance
+      return [
+        {
+          id: this.config.instanceId || 'unknown',
+          name: this.config.projectName || 'sherlock-monitoring',
+          projectName: this.config.projectName || 'sherlock-monitoring',
+          level: this.config.level || 'level1',
+          database: this.config.database?.database || 'sherlock-monitoring',
+          lastSeen: new Date().toISOString(),
+          status: 'active'
+        }
+      ];
+    } catch (error) {
+      console.error('❌ [LogStore] Failed to get instances:', error);
+      return [];
+    }
+  }
+
+  /**
    * Export all data in various formats
    */
   async exportAllData(format = 'json', options = {}) {

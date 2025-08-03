@@ -67,6 +67,20 @@ const TerminalLogs = () => {
       return;
     }
 
+    // Check if API is initialized
+    if (!monitoringApi.routes || !monitoringApi.routes.consoleStream) {
+      console.log('⏳ Waiting for API initialization...');
+      // Retry after a short delay
+      const timer = setTimeout(() => {
+        if (isRunning) {
+          // This will trigger the effect again
+          setIsRunning(false);
+          setTimeout(() => setIsRunning(true), 100);
+        }
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+
     console.log('🔌 Setting up console log stream...');
     const eventSource = monitoringApi.createConsoleStream();
     eventSourceRef.current = eventSource;
@@ -348,7 +362,7 @@ const TerminalLogs = () => {
         )}
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes pulse {
           0%, 100% { opacity: 1; }
           50% { opacity: 0.5; }

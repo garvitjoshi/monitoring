@@ -133,8 +133,10 @@ export class PersistentLogStore extends MemoryLogStore {
     if (!this.logStream) return;
     
     try {
-      // Flush the stream
-      this.logStream.flush();
+      // For write streams, we don't need to flush explicitly
+      // The stream will handle buffering automatically
+      // If we need to ensure data is written, we can use end() or destroy()
+      // But for continuous logging, we don't want to close the stream
     } catch (error) {
       console.error('❌ Failed to flush logs to disk:', error);
     }

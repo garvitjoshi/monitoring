@@ -70,6 +70,12 @@ const RouteTerminal = ({ route, requestId = null, logs = [], consoleLogs = [] })
       return;
     }
 
+    // Check if API is initialized
+    if (!monitoringApi.routes || !monitoringApi.routes.stream || !monitoringApi.routes.consoleStream) {
+      console.log('⏳ Waiting for API initialization in RouteDebugger...');
+      return;
+    }
+
     // Setup HTTP log stream
     const logStream = monitoringApi.createLogStream();
     logStreamRef.current = logStream;

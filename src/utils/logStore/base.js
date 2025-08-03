@@ -401,4 +401,50 @@ export class BaseLogStore extends EventEmitter {
     console.log('🛑 Base LogStore shutting down...');
     this.emit('shutdown');
   }
+
+  /**
+   * Get system health information
+   */
+  getSystemHealth() {
+    const memoryUsage = process.memoryUsage();
+    
+    // Get the actual heap limit - check if heapLimit is available, otherwise use 8GB default
+    let heapLimit = memoryUsage.heapLimit;
+    
+    // If heapLimit is not available or is 0, use the 8GB default from sherlock-BE
+    if (!heapLimit || heapLimit === 0) {
+      // Check if we're running with the 8GB heap limit from sherlock-BE
+      const v8Flags = process.execArgv || [];
+      const maxOldSpaceSize = v8Flags.find(arg => arg.includes('--max-old-space-size'));
+      
+      if (maxOldSpaceSize) {
+        const sizeMatch = maxOldSpaceSize.match(/--max-old-space-size=(\d+)/);
+        if (sizeMatch) {
+          heapLimit = parseInt(sizeMatch[1]) * 1024 * 1024; // Convert MB to bytes
+        }
+      }
+      
+      // If still not found, use 8GB default
+      if (!heapLimit || heapLimit === 0) {
+        heapLimit = 8 * 1024 * 1024 * 1024; // 8GB in bytes
+      }
+    }
+    
+    return {
+      status: 'healthy',
+      uptime: process.uptime(),
+      memory: {
+        heapUsed: memoryUsage.heapUsed,
+        heapTotal: memoryUsage.heapTotal,
+        heapLimit: heapLimit,
+        heapUtilization: (memoryUsage.heapUsed / heapLimit * 100).toFixed(1),
+        external: memoryUsage.external,
+        rss: memoryUsage.rss
+      },
+      cpu: process.cpuUsage(),
+      platform: process.platform,
+      version: process.version,
+      pid: process.pid
+    };
+  }
 } 
