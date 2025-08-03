@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb';
 import { PersistentLogStore } from './persistence.js';
+import monitoringDatabase from '../../database.js';
 
 /**
  * Database LogStore Module
@@ -14,43 +15,62 @@ export class DatabaseLogStore extends PersistentLogStore {
   constructor(options = {}) {
     super(options);
     
-    // Database connection
+    // Database connection - use shared connection
     this.client = null;
     this.db = null;
     this.collection = null;
+    this.connectionAttempted = false;
+    this.connectionFailed = false;
     
     // Connection settings
     this.connectionString = this.config.database?.url || 'mongodb://localhost:27017';
     this.databaseName = this.config.database?.database || 'monitoring';
     this.collectionName = this.config.database?.collection || 'logs';
     
-    // Initialize database
-    this.initializeDatabase();
+    // Initialize database connection asynchronously
+    this.initializeDatabase().catch(error => {
+      console.error('❌ Failed to initialize database in constructor:', error);
+    });
   }
 
   /**
    * Initialize database connection
    */
   async initializeDatabase() {
-    if (!this.config.database) {
-      console.log('🗄️ [Database] Database storage disabled');
+    if (!this.config.database || this.connectionFailed) {
+      console.log('🗄️ [Database] Database storage disabled or connection failed');
       return;
     }
 
+    if (this.connectionAttempted) {
+      return; // Already attempted
+    }
+
+    this.connectionAttempted = true;
+
     try {
-      // Create MongoDB client with connection pooling
-      this.client = new MongoClient(this.connectionString, {
-        maxPoolSize: 10,
-        minPoolSize: 2,
-        maxIdleTimeMS: 30000,
-        serverSelectionTimeoutMS: 5000,
-        socketTimeoutMS: 45000,
-      });
-      
-      // Connect to database
-      await this.client.connect();
-      this.db = this.client.db(this.databaseName);
-      this.collection = this.db.collection(this.collectionName);
+      // Try to use shared database connection first
+      if (monitoringDatabase.isAvailable()) {
+        this.client = monitoringDatabase.getClient();
+        this.db = monitoringDatabase.getDatabase();
+        this.collection = this.db.collection(this.collectionName);
+        console.log(`🗄️ [Database] Using shared MongoDB connection - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
+      } else {
+        // Fallback to creating own connection
+        console.log('🗄️ [Database] Creating dedicated MongoDB connection...');
+        this.client = new MongoClient(this.connectionString, {
+          maxPoolSize: 10,
+          minPoolSize: 2,
+          maxIdleTimeMS: 30000,
+          serverSelectionTimeoutMS: 5000,
+          socketTimeoutMS: 45000,
+        });
+        
+        await this.client.connect();
+        this.db = this.client.db(this.databaseName);
+        this.collection = this.db.collection(this.collectionName);
+        console.log(`🗄️ [Database] Created dedicated MongoDB connection - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
+      }
       
       // Create indexes for better performance
       await this.createIndexes();
@@ -58,18 +78,53 @@ export class DatabaseLogStore extends PersistentLogStore {
       // Load logs from database
       await this.loadFromDatabase();
       
-      console.log(`🗄️ [Database] Connected to MongoDB - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
-      
     } catch (error) {
       console.error('❌ Failed to initialize database:', error);
+      this.connectionFailed = true;
       this.config.database = null;
+      this.client = null;
+      this.db = null;
+      this.collection = null;
     }
+  }
+
+  /**
+   * Check if database is connected
+   */
+  isDatabaseConnected() {
+    return this.client && this.db && this.collection;
+  }
+
+  /**
+   * Ensure database connection
+   */
+  async ensureDatabaseConnection() {
+    if (!this.config.database) {
+      return false;
+    }
+
+    // If not connected, try to initialize
+    if (!this.isDatabaseConnected()) {
+      try {
+        await this.initializeDatabase();
+        return this.isDatabaseConnected();
+      } catch (error) {
+        console.error('❌ Failed to ensure database connection:', error);
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /**
    * Create database indexes for better performance
    */
   async createIndexes() {
+    if (!this.collection) {
+      return;
+    }
+
     try {
       // Create compound index for common queries
       await this.collection.createIndex({
@@ -113,6 +168,10 @@ export class DatabaseLogStore extends PersistentLogStore {
    * Load logs from database
    */
   async loadFromDatabase() {
+    if (!this.collection) {
+      return;
+    }
+
     try {
       // Get recent logs from database
       const recentLogs = await this.collection
@@ -139,14 +198,14 @@ export class DatabaseLogStore extends PersistentLogStore {
   }
 
   /**
-   * Override addLog to include database storage
+   * Add log to database
    */
   async addLog(logEntry) {
     // Call parent addLog first
     super.addLog(logEntry);
     
-    // Store in database if enabled
-    if (this.config.database && this.collection) {
+    // Store in database if enabled and available
+    if (this.config.database && this.collection && !this.connectionFailed) {
       try {
         const enhancedLogEntry = {
           ...logEntry,
@@ -163,6 +222,12 @@ export class DatabaseLogStore extends PersistentLogStore {
       } catch (error) {
         console.error('❌ Failed to store log in database:', error);
         this.metrics.databaseOperations.errors++;
+        
+        // If it's a connection error, stop trying
+        if (error.name === 'MongoNotConnectedError' || error.name === 'MongoNetworkError') {
+          console.warn('⚠️ Database connection lost, disabling database storage');
+          this.connectionFailed = true;
+        }
       }
     }
   }

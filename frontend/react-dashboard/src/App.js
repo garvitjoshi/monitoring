@@ -29,6 +29,7 @@ function App() {
   const [availableInstances, setAvailableInstances] = useState([]);
   const [selectedInstance, setSelectedInstance] = useState('all');
   const [isLevel3Monitoring, setIsLevel3Monitoring] = useState(false);
+  const [currentInstance, setCurrentInstance] = useState(null);
 
   // Initialize performance monitor
   const performanceMonitor = useMemo(() => new PerformanceMonitor(), []);
@@ -110,10 +111,17 @@ function App() {
       if (isLevel3) {
         try {
           const instancesResponse = await monitoringApi.getInstances();
-          setAvailableInstances(instancesResponse.instances || []);
+          const instances = instancesResponse.instances || [];
+          setAvailableInstances(instances);
+          
+          // Set current instance (first one is considered the latest/current)
+          if (instances.length > 0) {
+            setCurrentInstance(instances[0]);
+          }
         } catch (error) {
           // Could not fetch instances, using default
           setAvailableInstances([]);
+          setCurrentInstance(null);
         }
       }
       
@@ -278,6 +286,17 @@ function App() {
               )}
             </div>
 
+            {/* Instance Filter for Level 3 Monitoring - Compact Header Version */}
+            <InstanceFilter
+              availableInstances={availableInstances}
+              selectedInstance={selectedInstance}
+              onInstanceChange={setSelectedInstance}
+              isLevel3Monitoring={isLevel3Monitoring}
+              totalInstances={availableInstances.length}
+              currentInstance={currentInstance}
+              isCompact={true}
+            />
+
             {/* Manual Gradient Change Button moved to top right */}
             <button 
               className="gradient-change-btn" 
@@ -343,41 +362,56 @@ function App() {
       </header>
 
       {showEnhancedDashboard ? (
-        <EnhancedDashboard />
+        <EnhancedDashboard 
+          selectedInstance={selectedInstance}
+          currentInstance={currentInstance}
+          isLevel3Monitoring={isLevel3Monitoring}
+        />
       ) : (
         <>
           {metrics && (
             <MetricsGrid 
               metrics={metrics}
               formatUptime={formatUptime}
+              selectedInstance={selectedInstance}
+              currentInstance={currentInstance}
+              isLevel3Monitoring={isLevel3Monitoring}
             />
           )}
 
           <div className="dashboard-content">
             <div className="main-content">
-              {/* Instance Filter for Level 3 Monitoring */}
-              <InstanceFilter
-                availableInstances={availableInstances}
-                selectedInstance={selectedInstance}
-                onInstanceChange={setSelectedInstance}
-                isLevel3Monitoring={isLevel3Monitoring}
-                totalInstances={availableInstances.length}
-              />
-              
               <LogViewer 
                 initialLogs={logs}
                 onRefresh={fetchData}
                 onLogSelect={setSelectedLog}
+                selectedInstance={selectedInstance}
+                currentInstance={currentInstance}
+                isLevel3Monitoring={isLevel3Monitoring}
               />
               
               <div style={{ marginTop: '20px' }}>
-                <TerminalLogs />
+                <TerminalLogs 
+                  selectedInstance={selectedInstance}
+                  currentInstance={currentInstance}
+                  isLevel3Monitoring={isLevel3Monitoring}
+                />
               </div>
             </div>
             
             <div className="sidebar">
-              <SystemStatus metrics={metrics} />
-              <PrometheusMetrics metrics={metrics} />
+              <SystemStatus 
+                metrics={metrics} 
+                selectedInstance={selectedInstance}
+                currentInstance={currentInstance}
+                isLevel3Monitoring={isLevel3Monitoring}
+              />
+              <PrometheusMetrics 
+                metrics={metrics} 
+                selectedInstance={selectedInstance}
+                currentInstance={currentInstance}
+                isLevel3Monitoring={isLevel3Monitoring}
+              />
             </div>
           </div>
         </>

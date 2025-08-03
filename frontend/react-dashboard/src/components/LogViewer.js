@@ -17,7 +17,7 @@ import {
 import { format } from 'date-fns';
 import { monitoringApi } from '../utils/api';
 
-const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
+const LogViewer = ({ initialLogs, onRefresh, onLogSelect, selectedInstance, currentInstance, isLevel3Monitoring }) => {
   const [logs, setLogs] = useState(initialLogs?.logs || []);
   const [total, setTotal] = useState(initialLogs?.total || 0);
   const [loading, setLoading] = useState(false);
@@ -66,7 +66,8 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
       const params = {
         ...filters,
         sortBy: sortConfig.key,
-        sortOrder: sortConfig.direction
+        sortOrder: sortConfig.direction,
+        ...(selectedInstance !== 'all' && isLevel3Monitoring ? { instanceId: selectedInstance } : {})
       };
       
       const result = await monitoringApi.getLogs(params);
@@ -79,7 +80,7 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
       setLoading(false);
       fetchingRef.current = false;
     }
-  }, [filters, sortConfig]);
+  }, [filters, sortConfig, selectedInstance, isLevel3Monitoring]);
 
   useEffect(() => {
     fetchLogs();
@@ -314,6 +315,47 @@ const LogViewer = ({ initialLogs, onRefresh, onLogSelect }) => {
             Clear
           </button>
         </div>
+
+        {/* Instance Indicator */}
+        {isLevel3Monitoring && (
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '8px', 
+            marginBottom: '16px',
+            padding: '8px 12px',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            borderRadius: '8px',
+            border: '1px solid rgba(16, 185, 129, 0.2)'
+          }}>
+            <FiMonitor size={16} style={{ color: '#10b981' }} />
+            <span style={{ fontSize: '14px', fontWeight: '600', color: '#10b981' }}>
+              {selectedInstance === 'all' ? 'All Instances' : `Instance: ${currentInstance?.name || selectedInstance}`}
+            </span>
+            {selectedInstance !== 'all' && currentInstance && (
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '4px',
+                padding: '2px 6px',
+                backgroundColor: '#10b981',
+                borderRadius: '4px',
+                fontSize: '10px',
+                color: 'white',
+                fontWeight: '600'
+              }}>
+                <div style={{ 
+                  width: '6px', 
+                  height: '6px', 
+                  borderRadius: '50%', 
+                  backgroundColor: 'white',
+                  animation: 'pulse 2s infinite'
+                }}></div>
+                LIVE
+              </div>
+            )}
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
           <button 

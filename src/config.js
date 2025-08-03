@@ -6,6 +6,13 @@ const getEnvVar = (key, defaultValue) => {
   return process.env[key] || defaultValue;
 };
 
+// Check if MongoDB is available
+const isMongoDBAvailable = () => {
+  const mongoUrl = getEnvVar('MONGODB_URL', 'mongodb://localhost:27017/sherlock');
+  // Only enable if MongoDB URL is explicitly set and not default
+  return mongoUrl && mongoUrl !== 'mongodb://localhost:27017/sherlock';
+};
+
 // Monitoring Configuration - Self-contained
 // Use a function to ensure environment variables are loaded at runtime
 export const getMonitoringConfig = () => ({
@@ -15,8 +22,8 @@ export const getMonitoringConfig = () => ({
   verbose: getEnvVar('MONITORING_VERBOSE', 'true').toLowerCase() === 'true',
   redisPrefix: getEnvVar('MONITORING_REDIS_PREFIX', 'sherlock'),
   
-  // Database Settings
-  mongodbUrl: getEnvVar('MONGODB_URL', 'mongodb://localhost:27017/sherlock'),
+  // Database Settings - Disable if MongoDB not available
+  mongodbUrl: isMongoDBAvailable() ? getEnvVar('MONGODB_URL', 'mongodb://localhost:27017/sherlock') : null,
   dbName: getEnvVar('MONITORING_DB_NAME', getEnvVar('MAIN_DB_NAME', 'sherlock')),
   
   // Performance Settings

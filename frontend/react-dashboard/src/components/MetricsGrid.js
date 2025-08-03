@@ -12,7 +12,7 @@ import {
 } from 'react-icons/fi';
 import AdvancedMetrics from './AdvancedMetrics';
 
-const MetricsGrid = ({ metrics, formatUptime }) => {
+const MetricsGrid = ({ metrics, formatUptime, selectedInstance, currentInstance, isLevel3Monitoring }) => {
   // Calculate memory usage percentage - moved outside conditional
   const memoryUsagePercent = useMemo(() => {
     if (!metrics?.memoryUsage?.heapLimit) return 0;
@@ -63,6 +63,50 @@ const MetricsGrid = ({ metrics, formatUptime }) => {
 
   return (
     <div className="metrics-grid">
+      {/* Instance Indicator */}
+      {isLevel3Monitoring && (
+        <div style={{ 
+          gridColumn: '1 / -1',
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center',
+          gap: '8px', 
+          marginBottom: '16px',
+          padding: '12px 16px',
+          backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          borderRadius: '12px',
+          border: '1px solid rgba(16, 185, 129, 0.2)',
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+        }}>
+          <FiServer size={18} style={{ color: '#10b981' }} />
+          <span style={{ fontSize: '16px', fontWeight: '600', color: '#10b981' }}>
+            {selectedInstance === 'all' ? '📊 All Instances Overview' : `📊 Instance: ${currentInstance?.name || selectedInstance}`}
+          </span>
+          {selectedInstance !== 'all' && currentInstance && (
+            <div style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '4px',
+              padding: '4px 8px',
+              backgroundColor: '#10b981',
+              borderRadius: '6px',
+              fontSize: '11px',
+              color: 'white',
+              fontWeight: '600'
+            }}>
+              <div style={{ 
+                width: '8px', 
+                height: '8px', 
+                borderRadius: '50%', 
+                backgroundColor: 'white',
+                animation: 'pulse 2s infinite'
+              }}></div>
+              LIVE
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Health Status Card */}
       <div className="metric-card health-card">
         <div className="metric-card-gradient" style={{ background: health.gradient }} />

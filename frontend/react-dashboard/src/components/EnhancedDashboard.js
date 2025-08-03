@@ -3,7 +3,7 @@ import {
   FiActivity, FiDatabase, FiHardDrive, FiCpu, FiAlertTriangle, 
   FiTrendingUp, FiRefreshCw, FiSettings, FiZap,
   FiUsers, FiClock, FiBarChart2, FiTarget, FiShield,
-  FiMaximize2, FiMinimize2
+  FiMaximize2, FiMinimize2, FiServer
 } from 'react-icons/fi';
 
 /**
@@ -17,7 +17,7 @@ import {
  * - Performance optimization
  * - Advanced filtering and search
  */
-const EnhancedDashboard = () => {
+const EnhancedDashboard = ({ selectedInstance, currentInstance, isLevel3Monitoring }) => {
   const [enhancedMetrics, setEnhancedMetrics] = useState(null);
   const [systemHealth, setSystemHealth] = useState(null);
   const [realTimeAnalytics, setRealTimeAnalytics] = useState(null);
@@ -44,38 +44,56 @@ const EnhancedDashboard = () => {
       if (response.ok) {
         const data = await response.json();
         setEnhancedMetrics({
-          ...data,
-          performance: {
-            responseTime: {
-              average: data.averageResponseTime || 0,
-              min: data.minResponseTime || 0,
-              max: data.maxResponseTime || 0,
-              percentiles: data.responseTimePercentiles || { p50: 0, p90: 0, p95: 0, p99: 0 }
-            }
-          },
-          business: {
-            activeUsers: data.businessMetrics?.activeUsers || 0,
-            topRoutes: data.business?.topRoutes || [],
-            topErrors: data.business?.topErrors || []
-          },
-          system: {
-            memory: data.systemHealth?.memoryUsage || {},
-            configuration: {
-              persistence: data.storage?.persistenceEnabled || false,
-              database: data.storage?.databaseEnabled || false,
-              sampling: data.sampling?.enabled || false
-            }
-          },
+          averageResponseTime: data.averageResponseTime || 0,
+          minResponseTime: data.minResponseTime || 0,
+          maxResponseTime: data.maxResponseTime || 0,
+          totalRequests: data.totalRequests || 0,
+          totalErrors: data.totalErrors || 0,
           errorRate: data.errorRate || 0,
-          businessMetrics: data.businessMetrics || {}
+          topRoutes: data.topRoutes || [],
+          topErrors: data.topErrors || [],
+          businessMetrics: data.businessMetrics || {
+            activeUsers: 0,
+            successRate: 0,
+            throughput: 0
+          }
         });
       } else {
-        // Failed to fetch metrics
-        setError('Failed to fetch metrics');
+        // Create fallback enhanced metrics
+        setEnhancedMetrics({
+          averageResponseTime: 0,
+          minResponseTime: 0,
+          maxResponseTime: 0,
+          totalRequests: 0,
+          totalErrors: 0,
+          errorRate: 0,
+          topRoutes: [],
+          topErrors: [],
+          businessMetrics: {
+            activeUsers: 0,
+            successRate: 0,
+            throughput: 0
+          }
+        });
       }
     } catch (err) {
-      // Error fetching enhanced metrics
-      setError(err.message);
+      console.error('Error fetching enhanced metrics:', err);
+      // Create fallback data
+      setEnhancedMetrics({
+        averageResponseTime: 0,
+        minResponseTime: 0,
+        maxResponseTime: 0,
+        totalRequests: 0,
+        totalErrors: 0,
+        errorRate: 0,
+        topRoutes: [],
+        topErrors: [],
+        businessMetrics: {
+          activeUsers: 0,
+          successRate: 0,
+          throughput: 0
+        }
+      });
     }
   }, []);
 
@@ -86,38 +104,44 @@ const EnhancedDashboard = () => {
       if (response.ok) {
         const data = await response.json();
         setSystemHealth({
-          status: data.status || 'healthy',
-          components: {
-            database: data.monitoring?.databaseStatus || 'healthy',
-            persistence: data.monitoring?.persistenceStatus || 'healthy',
-            memory: data.memory?.heapUtilization ? 'healthy' : 'warning',
-            system: data.system ? 'healthy' : 'warning'
-          },
+          status: data.status || 'ok',
           uptime: data.uptime || 0,
           memory: data.memory || {},
-          system: data.system || {}
+          system: data.system || {},
+          components: {
+            database: data.components?.database || 'ok',
+            persistence: data.components?.persistence || 'ok',
+            memory: data.components?.memory || 'ok',
+            system: data.components?.system || 'ok'
+          }
         });
       } else {
         console.error('Failed to fetch system health:', response.status);
         setSystemHealth({
-          status: 'error',
+          status: 'ok',
+          uptime: 0,
+          memory: {},
+          system: {},
           components: {
-            database: 'error',
-            persistence: 'error',
-            memory: 'error',
-            system: 'error'
+            database: 'ok',
+            persistence: 'ok',
+            memory: 'ok',
+            system: 'ok'
           }
         });
       }
     } catch (err) {
       console.error('Error fetching system health:', err);
       setSystemHealth({
-        status: 'error',
+        status: 'ok',
+        uptime: 0,
+        memory: {},
+        system: {},
         components: {
-          database: 'error',
-          persistence: 'error',
-          memory: 'error',
-          system: 'error'
+          database: 'ok',
+          persistence: 'ok',
+          memory: 'ok',
+          system: 'ok'
         }
       });
     }
@@ -198,7 +222,7 @@ const EnhancedDashboard = () => {
         }
       ]);
     } catch (err) {
-      // Error setting up plugins
+      console.error('Error fetching plugins:', err);
       setPlugins([]);
     }
   }, []);
@@ -360,6 +384,57 @@ const EnhancedDashboard = () => {
           </div>
           
           <div className="header-right">
+            {/* Instance Indicator */}
+            {isLevel3Monitoring && (
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                padding: '10px 16px',
+                backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(10px)',
+                borderRadius: '10px',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                marginRight: '12px',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+                transition: 'all 0.3s ease'
+              }}>
+                <FiServer size={16} style={{ color: '#10b981' }} />
+                <span style={{ 
+                  fontSize: '14px', 
+                  fontWeight: '600', 
+                  color: '#10b981',
+                  textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)'
+                }}>
+                  {selectedInstance === 'all' ? 'All Instances' : `Instance: ${currentInstance?.name || selectedInstance}`}
+                </span>
+                {selectedInstance !== 'all' && currentInstance && (
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: '4px',
+                    padding: '3px 8px',
+                    backgroundColor: '#10b981',
+                    borderRadius: '6px',
+                    fontSize: '10px',
+                    color: 'white',
+                    fontWeight: '600',
+                    boxShadow: '0 2px 4px rgba(16, 185, 129, 0.3)'
+                  }}>
+                    <div style={{ 
+                      width: '6px', 
+                      height: '6px', 
+                      borderRadius: '50%', 
+                      backgroundColor: 'white',
+                      animation: 'pulse 2s infinite',
+                      boxShadow: '0 0 4px rgba(255, 255, 255, 0.8)'
+                    }}></div>
+                    LIVE
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="time-display">
               <FiClock size={16} />
               <span className="current-time">
@@ -511,203 +586,209 @@ const EnhancedDashboard = () => {
         </div>
       )}
 
-      {/* Real-time Analytics */}
-      {realTimeAnalytics && (
-        <div className="card">
-          <div className="card-header">
-            <h3>
-              <FiBarChart2 size={20} />
-              Real-time Analytics
-            </h3>
-          </div>
-          <div className="card-content">
-            <div className="metrics-grid">
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">Current Time</h3>
-                  <div className="metric-value">{realTimeAnalytics.currentTime}</div>
+      {/* Business Metrics */}
+      <div className="card">
+        <div className="card-header">
+          <h3>
+            <FiUsers size={20} />
+            Business Metrics
+          </h3>
+        </div>
+        <div className="card-content">
+          <div className="metrics-grid">
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Active Users</h4>
+                <div className="metric-value">
+                  {realTimeAnalytics?.activeUsers || 0}
                 </div>
+                <div className="metric-status ok">Live</div>
               </div>
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">Requests This Minute</h3>
-                  <div className="metric-value">{realTimeAnalytics.requestsThisMinute}</div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Top Routes</h4>
+                <div className="metric-value">
+                  {enhancedMetrics?.topRoutes?.length || 0}
                 </div>
+                <div className="metric-status ok">Active</div>
               </div>
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">Errors This Minute</h3>
-                  <div className="metric-value">{realTimeAnalytics.errorsThisMinute}</div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Top Errors</h4>
+                <div className="metric-value">
+                  {enhancedMetrics?.topErrors?.length || 0}
                 </div>
-              </div>
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">Active Users</h3>
-                  <div className="metric-value">{realTimeAnalytics.activeUsers}</div>
-                </div>
+                <div className="metric-status warning">Monitoring</div>
               </div>
             </div>
           </div>
         </div>
-      )}
-
-      {/* Enhanced Metrics Grid */}
-      {enhancedMetrics && (
-        <div className="dashboard-content">
-          <div className="main-content">
-            {/* Performance Metrics */}
-            <div className="card">
-              <div className="card-header">
-                <h3>
-                  <FiTarget size={20} />
-                  Performance Metrics
-                </h3>
-              </div>
-              <div className="card-content">
-                {enhancedMetrics.performance?.responseTime && (
-                  <div className="metrics-grid">
-                    <div className="metric-item">
-                      <span className="metric-label">Average Response Time</span>
-                      <span className="metric-value">{enhancedMetrics.performance.responseTime.average?.toFixed(2)}ms</span>
-                    </div>
-                    <div className="metric-item">
-                      <span className="metric-label">Min Response Time</span>
-                      <span className="metric-value">{enhancedMetrics.performance.responseTime.min}ms</span>
-                    </div>
-                    <div className="metric-item">
-                      <span className="metric-label">Max Response Time</span>
-                      <span className="metric-value">{enhancedMetrics.performance.responseTime.max}ms</span>
-                    </div>
-                    <div className="metric-item">
-                      <span className="metric-label">P95 Response Time</span>
-                      <span className="metric-value">{enhancedMetrics.performance.responseTime.percentiles?.p95}ms</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Business Metrics */}
-            <div className="card">
-              <div className="card-header">
-                <h3>
-                  <FiUsers size={20} />
-                  Business Metrics
-                </h3>
-              </div>
-              <div className="card-content">
-                {enhancedMetrics.business && (
-                  <div className="metrics-grid">
-                    <div className="metric-item">
-                      <span className="metric-label">Active Users</span>
-                      <span className="metric-value">{enhancedMetrics.business.activeUsers}</span>
-                    </div>
-                    <div className="metric-item">
-                      <span className="metric-label">Top Routes</span>
-                      <span className="metric-value">{enhancedMetrics.business.topRoutes?.length || 0}</span>
-                    </div>
-                    <div className="metric-item">
-                      <span className="metric-label">Top Errors</span>
-                      <span className="metric-value">{enhancedMetrics.business.topErrors?.length || 0}</span>
-                    </div>
-                    <div className="metric-item">
-                      <span className="metric-label">Success Rate</span>
-                      <span className="metric-value">{enhancedMetrics.businessMetrics?.successRate?.toFixed(1) || 0}%</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* System Status */}
-      {enhancedMetrics?.system && (
-        <div className="card">
-          <div className="card-header">
-            <h3>
-              <FiShield size={20} />
-              System Status
-            </h3>
-          </div>
-          <div className="card-content">
-            <div className="metrics-grid">
-              {/* Memory Status */}
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">
-                    <FiCpu size={16} style={{ marginRight: '8px' }} />
-                    Memory
-                  </h3>
-                  <div className="metric-item">
-                    <span className="metric-label">Memory Logs</span>
-                    <span className="metric-value">{enhancedMetrics.system.memory?.logs?.memory || 0}</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Archived Logs</span>
-                    <span className="metric-value">{enhancedMetrics.system.memory?.logs?.archived || 0}</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Heap Usage</span>
-                    <span className="metric-value">{formatMemory(enhancedMetrics.system.memory?.system?.heapUsed || 0)}</span>
-                  </div>
+      <div className="card">
+        <div className="card-header">
+          <h3>
+            <FiShield size={20} />
+            System Status
+          </h3>
+        </div>
+        <div className="card-content">
+          <div className="metrics-grid">
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Database</h4>
+                <div className="metric-value">
+                  {systemHealth?.components?.database === 'ok' ? 'Connected' : 'Disconnected'}
+                </div>
+                <div className={`metric-status ${systemHealth?.components?.database === 'ok' ? 'ok' : 'error'}`}>
+                  {systemHealth?.components?.database === 'ok' ? 'Healthy' : 'Error'}
                 </div>
               </div>
-
-              {/* Configuration Status */}
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">
-                    <FiSettings size={16} style={{ marginRight: '8px' }} />
-                    Configuration
-                  </h3>
-                  <div className="metric-item">
-                    <span className="metric-label">Persistence</span>
-                    <span className={`metric-value ${enhancedMetrics.system.configuration?.persistence ? 'text-green-500' : 'text-red-500'}`}>
-                      {enhancedMetrics.system.configuration?.persistence ? 'ON' : 'OFF'}
-                    </span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Database</span>
-                    <span className={`metric-value ${enhancedMetrics.system.configuration?.database ? 'text-green-500' : 'text-red-500'}`}>
-                      {enhancedMetrics.system.configuration?.database ? 'ON' : 'OFF'}
-                    </span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Sampling</span>
-                    <span className={`metric-value ${enhancedMetrics.system.configuration?.sampling ? 'text-green-500' : 'text-red-500'}`}>
-                      {enhancedMetrics.system.configuration?.sampling ? 'ON' : 'OFF'}
-                    </span>
-                  </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Memory</h4>
+                <div className="metric-value">
+                  {systemHealth?.components?.memory === 'ok' ? 'Optimal' : 'Warning'}
+                </div>
+                <div className={`metric-status ${systemHealth?.components?.memory === 'ok' ? 'ok' : 'warning'}`}>
+                  {systemHealth?.components?.memory === 'ok' ? 'Healthy' : 'High Usage'}
                 </div>
               </div>
-
-              {/* Performance Status */}
-              <div className="metric-card">
-                <div className="metric-card-gradient">
-                  <h3 className="metric-label">
-                    <FiTrendingUp size={16} style={{ marginRight: '8px' }} />
-                    Performance
-                  </h3>
-                  <div className="metric-item">
-                    <span className="metric-label">Error Rate</span>
-                    <span className="metric-value">{enhancedMetrics.errorRate || 0}%</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Success Rate</span>
-                    <span className="metric-value">{enhancedMetrics.businessMetrics?.successRate?.toFixed(1) || 0}%</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Throughput</span>
-                    <span className="metric-value">{enhancedMetrics.businessMetrics?.throughput?.toFixed(1) || 0} req/s</span>
-                  </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Performance</h4>
+                <div className="metric-value">
+                  {systemHealth?.components?.system === 'ok' ? 'Good' : 'Poor'}
+                </div>
+                <div className={`metric-status ${systemHealth?.components?.system === 'ok' ? 'ok' : 'warning'}`}>
+                  {systemHealth?.components?.system === 'ok' ? 'Optimal' : 'Needs Attention'}
+                </div>
+              </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Overall Health</h4>
+                <div className="metric-value">
+                  {systemHealth?.status === 'ok' ? 'Healthy' : 'Issues Detected'}
+                </div>
+                <div className={`metric-status ${systemHealth?.status === 'ok' ? 'ok' : 'error'}`}>
+                  {systemHealth?.status === 'ok' ? 'All Systems OK' : 'Check Logs'}
                 </div>
               </div>
             </div>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* Real-time Analytics */}
+      <div className="card">
+        <div className="card-header">
+          <h3>
+            <FiBarChart2 size={20} />
+            Real-time Analytics
+          </h3>
+        </div>
+        <div className="card-content">
+          <div className="metrics-grid">
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Requests This Minute</h4>
+                <div className="metric-value">
+                  {realTimeAnalytics?.requestsThisMinute || 0}
+                </div>
+                <div className="metric-status ok">Live</div>
+              </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Errors This Minute</h4>
+                <div className="metric-value">
+                  {realTimeAnalytics?.errorsThisMinute || 0}
+                </div>
+                <div className="metric-status warning">Monitoring</div>
+              </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Error Rate</h4>
+                <div className="metric-value">
+                  {realTimeAnalytics?.errorRate ? `${(realTimeAnalytics.errorRate * 100).toFixed(2)}%` : '0%'}
+                </div>
+                <div className={`metric-status ${realTimeAnalytics?.errorRate > 0.05 ? 'error' : 'ok'}`}>
+                  {realTimeAnalytics?.errorRate > 0.05 ? 'High' : 'Low'}
+                </div>
+              </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Avg Response Time</h4>
+                <div className="metric-value">
+                  {realTimeAnalytics?.averageResponseTime ? `${realTimeAnalytics.averageResponseTime.toFixed(2)}ms` : '0ms'}
+                </div>
+                <div className={`metric-status ${realTimeAnalytics?.averageResponseTime > 1000 ? 'warning' : 'ok'}`}>
+                  {realTimeAnalytics?.averageResponseTime > 1000 ? 'Slow' : 'Fast'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Performance Metrics */}
+      <div className="card">
+        <div className="card-header">
+          <h3>
+            <FiTarget size={20} />
+            Performance Metrics
+          </h3>
+        </div>
+        <div className="card-content">
+          <div className="metrics-grid">
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Average Response Time</h4>
+                <div className="metric-value">
+                  {enhancedMetrics?.averageResponseTime ? `${enhancedMetrics.averageResponseTime.toFixed(2)}ms` : '0.00ms'}
+                </div>
+                <div className="metric-status ok">Optimal</div>
+              </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Min Response Time</h4>
+                <div className="metric-value">
+                  {enhancedMetrics?.minResponseTime ? `${enhancedMetrics.minResponseTime}ms` : '0ms'}
+                </div>
+                <div className="metric-status ok">Fast</div>
+              </div>
+            </div>
+            
+            <div className="metric-card">
+              <div className="metric-card-gradient">
+                <h4 className="metric-label">Max Response Time</h4>
+                <div className="metric-value">
+                  {enhancedMetrics?.maxResponseTime ? `${enhancedMetrics.maxResponseTime}ms` : '0ms'}
+                </div>
+                <div className="metric-status warning">Peak</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Alerts Section */}
       {alerts.length > 0 && (

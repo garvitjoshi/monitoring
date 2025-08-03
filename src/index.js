@@ -616,7 +616,9 @@ class MonitoringService {
       console.log('📊 MongoDB connection result:', dbConnected);
       
       if (!dbConnected) {
-        throw new Error('Failed to connect to MongoDB');
+        console.warn('⚠️ MongoDB connection failed, falling back to Level 2 persistence');
+        await this.setupLevel2Persistence();
+        return;
       }
       
       // Setup distributed cluster
@@ -683,9 +685,9 @@ class MonitoringService {
       console.log('✅ Level 3 monitoring setup complete');
       
     } catch (error) {
-      console.error('❌ Failed to setup enterprise monitoring:', error);
-      console.error('Stack trace:', error.stack);
-      throw error;
+      console.error('❌ Failed to setup Level 3 Enterprise monitoring:', error);
+      console.log('🔄 Falling back to Level 2 persistence...');
+      await this.setupLevel2Persistence();
     }
   }
 
@@ -1061,8 +1063,13 @@ class MonitoringService {
       });
     }
     
-    if (this.cluster) {
-      this.cluster.broadcastError(enhancedError);
+    // Safely call cluster broadcast if method exists
+    if (this.cluster && typeof this.cluster.broadcastError === 'function') {
+      try {
+        this.cluster.broadcastError(enhancedError);
+      } catch (error) {
+        console.warn('Failed to broadcast error to cluster:', error.message);
+      }
     }
   }
 

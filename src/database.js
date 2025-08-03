@@ -3,15 +3,16 @@
  * This makes the monitoring system completely independent
  */
 
-import mongoose from 'mongoose';
+import { MongoClient } from 'mongodb';
 import { getMonitoringConfig } from './config.js';
 
 /**
- * MongoDB connection for monitoring
+ * MongoDB connection for monitoring using native driver
  */
 class MonitoringDatabase {
   constructor() {
-    this.connection = null;
+    this.client = null;
+    this.db = null;
     this.isConnected = false;
     this.connectionString = getMonitoringConfig().mongodbUrl;
     this.databaseName = getMonitoringConfig().dbName;
@@ -39,26 +40,29 @@ class MonitoringDatabase {
         }
       }
 
-      // Connect to MongoDB
-      this.connection = await mongoose.connect(this.connectionString, {
-        dbName: dbName,
+      // Create MongoDB client with connection pooling
+      this.client = new MongoClient(this.connectionString, {
         maxPoolSize: 10,
+        minPoolSize: 2,
+        maxIdleTimeMS: 30000,
         serverSelectionTimeoutMS: 5000,
         socketTimeoutMS: 45000,
-        bufferCommands: false
-        // Removed bufferMaxEntries as it's deprecated in newer Mongoose versions
       });
 
+      // Connect to database
+      await this.client.connect();
+      this.db = this.client.db(dbName);
       this.isConnected = true;
       
       console.log('✅ MongoDB connected successfully');
       console.log(`🔗 Database: ${dbName}`);
-      console.log(`🌐 Host: ${this.connection.connection.host}:${this.connection.connection.port}`);
+      console.log(`🌐 Host: ${this.client.topology?.s?.options?.hosts?.[0] || 'unknown'}`);
       
       return true;
       
     } catch (error) {
       console.warn('⚠️ MongoDB connection failed:', error.message);
+      this.isConnected = false;
       return false;
     }
   }
@@ -68,9 +72,10 @@ class MonitoringDatabase {
    */
   async disconnect() {
     try {
-      if (this.connection) {
-        await mongoose.disconnect();
+      if (this.client) {
+        await this.client.close();
         this.isConnected = false;
+        this.db = null;
         console.log('✅ MongoDB disconnected');
       }
     } catch (error) {
@@ -85,28 +90,44 @@ class MonitoringDatabase {
     return {
       connected: this.isConnected,
       database: this.databaseName,
-      host: this.connection?.connection?.host,
-      port: this.connection?.connection?.port
+      host: this.client?.topology?.s?.options?.hosts?.[0] || 'unknown',
+      port: this.client?.topology?.s?.options?.port || 'unknown'
     };
   }
 
   /**
-   * Get connection for use in other parts of monitoring
+   * Get database instance for use in other parts of monitoring
    */
-  getConnection() {
-    return this.connection;
+  getDatabase() {
+    return this.db;
+  }
+
+  /**
+   * Get client instance
+   */
+  getClient() {
+    return this.client;
   }
 
   /**
    * Check if database is available
    */
   isAvailable() {
-    return this.isConnected && this.connection;
+    return this.isConnected && this.db !== null;
+  }
+
+  /**
+   * Get collection
+   */
+  getCollection(collectionName) {
+    if (!this.db) {
+      throw new Error('Database not connected');
+    }
+    return this.db.collection(collectionName);
   }
 }
 
-// Create and export singleton instance
+// Create singleton instance
 const monitoringDatabase = new MonitoringDatabase();
 
-export default monitoringDatabase;
-export { MonitoringDatabase }; 
+export default monitoringDatabase; 
