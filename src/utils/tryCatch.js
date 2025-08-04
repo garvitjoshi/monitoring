@@ -135,7 +135,7 @@ export const tryCatch = (fn, operationName = 'unknown', options = {}, monitoring
  * @param {Object} monitoring - Monitoring instance
  * @returns {Function} - Wrapped function with error handling
  */
-export const withErrorHandling = (fn, operationName = 'unknown', options = {}, monitoring = null) => {
+const withErrorHandling = (fn, operationName = 'unknown', options = {}, monitoring = null) => {
   return async (...args) => {
     // Automatically extract context from function parameters
     const autoContext = extractContextFromArgs(fn, args);
@@ -176,7 +176,7 @@ export const withErrorHandling = (fn, operationName = 'unknown', options = {}, m
  * @param {Object} monitoring - Monitoring instance
  * @returns {Function} - Wrapped function with error handling
  */
-export const withSyncErrorHandling = (fn, operationName = 'unknown', options = {}, monitoring = null) => {
+const withSyncErrorHandling = (fn, operationName = 'unknown', options = {}, monitoring = null) => {
   return (...args) => {
     // Automatically extract context from function parameters
     const autoContext = extractContextFromArgs(fn, args);
@@ -216,7 +216,7 @@ export const withSyncErrorHandling = (fn, operationName = 'unknown', options = {
  * @param {Object} monitoring - Monitoring instance
  * @returns {Function} - Wrapped Express handler
  */
-export const withRequestErrorHandling = (handler, operationName = 'unknown', monitoring = null) => {
+const withRequestErrorHandling = (handler, operationName = 'unknown', monitoring = null) => {
   return async (req, res) => {
     const context = {
       operation: operationName,
@@ -250,7 +250,7 @@ export const withRequestErrorHandling = (handler, operationName = 'unknown', mon
  * @param {Object} monitoring - Monitoring instance
  * @returns {Function} - Decorator function
  */
-export const withMethodErrorHandling = (operationName = 'unknown', options = {}, monitoring = null) => {
+const withMethodErrorHandling = (operationName = 'unknown', options = {}, monitoring = null) => {
   return (target, propertyKey, descriptor) => {
     const originalMethod = descriptor.value;
 
@@ -294,7 +294,7 @@ export const withMethodErrorHandling = (operationName = 'unknown', options = {},
  * @param {Object} additionalContext - Additional context data
  * @returns {Object} - Context object
  */
-export const createContext = (operation, additionalContext = {}) => ({
+const createContext = (operation, additionalContext = {}) => ({
   operation,
   ...additionalContext,
   timestamp: new Date().toISOString()
@@ -303,7 +303,7 @@ export const createContext = (operation, additionalContext = {}) => ({
 /**
  * Error types for different scenarios
  */
-export const ErrorTypes = {
+const ErrorTypes = {
   VALIDATION: 'VALIDATION_ERROR',
   DATABASE: 'DATABASE_ERROR',
   CACHE: 'CACHE_ERROR',

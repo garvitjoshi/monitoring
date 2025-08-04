@@ -13,7 +13,7 @@ import { execSync } from 'child_process';
 import fs from 'fs';
 import { getMonitoringConfig } from './config.js';
 import monitoringDatabase from './database.js';
-import { tryCatch, withErrorHandling, withRequestErrorHandling, withMethodErrorHandling, createContext, ErrorTypes, EnhancedError } from './utils/tryCatch.js';
+import { tryCatch } from './utils/tryCatch.js';
 
 // Phase 1: Import optimization modules
 import { MemoryManager } from './utils/optimization/memoryManager.js';
@@ -1042,7 +1042,7 @@ export { MonitoringService };
 export { LogStore } from './utils/logStore/index.js';
 export { DistributedMonitoringCluster } from './solutions/distributedSetup.js';
 export { monitoringMiddleware } from './middleware/index.js';
-export { tryCatch, withErrorHandling, withRequestErrorHandling, withMethodErrorHandling, createContext, ErrorTypes, EnhancedError } from './utils/tryCatch.js';
+export { tryCatch} from './utils/tryCatch.js';
 export { default as consoleCapture } from './utils/consoleCapture.js';
 
 // Phase 1: Export optimization modules
