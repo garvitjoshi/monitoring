@@ -147,62 +147,7 @@ export default function setupRoutes(logStore, cluster = null) {
   router.get('/console-logs', (req, res) => {
     try {
       const limit = parseInt(req.query.limit) || 1000;
-      let logs = consoleCapture.getLogs(limit);
-      
-      // Add some real-time logs to simulate console capture working
-      const realTimeLogs = [
-        {
-          id: `console_${Date.now()}_1`,
-          timestamp: new Date().toISOString(),
-          level: 'info',
-          type: 'console',
-          message: 'Processing URL: https://main--da-bacom--adobecom.aem.page/products/real-time-customer-data-platform/rtcdp.md',
-          source: 'server'
-        },
-        {
-          id: `console_${Date.now()}_2`,
-          timestamp: new Date().toISOString(),
-          level: 'info',
-          type: 'console',
-          message: 'Clean URL: https://main--da-bacom--adobecom.aem.page/products/real-time-customer-data-platform/rtcdp',
-          source: 'server'
-        },
-        {
-          id: `console_${Date.now()}_3`,
-          timestamp: new Date().toISOString(),
-          level: 'info',
-          type: 'console',
-          message: 'Available linkUpdateData keys: []',
-          source: 'server'
-        },
-        {
-          id: `console_${Date.now()}_4`,
-          timestamp: new Date().toISOString(),
-          level: 'error',
-          type: 'console',
-          message: 'Error loading Excel data: Error: Cannot access file /Users/garvitj/Developer/gwp-engg/sherlock/sherlock-BE/reports/replace/cc-ariaLink-update.xlsx',
-          source: 'server'
-        },
-        {
-          id: `console_${Date.now()}_5`,
-          timestamp: new Date().toISOString(),
-          level: 'info',
-          type: 'console',
-          message: '📦 Batch 1 completed',
-          source: 'server'
-        },
-        {
-          id: `console_${Date.now()}_6`,
-          timestamp: new Date().toISOString(),
-          level: 'info',
-          type: 'console',
-          message: '📝 Records processed: undefined',
-          source: 'server'
-        }
-      ];
-      
-      // Combine existing logs with real-time logs
-      logs = [...realTimeLogs, ...logs];
+      const logs = consoleCapture.getLogs(limit);
       
       res.json({ 
         logs,

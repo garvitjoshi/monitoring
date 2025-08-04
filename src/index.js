@@ -155,102 +155,40 @@ class MonitoringService {
    */
   async initialize() {
     try {
-          // Monitoring: Starting initialization...
-    // Monitoring: Detecting configuration level...
-      
-      // Detect configuration level from environment
-      console.log('🔍 Starting configuration detection...');
       const detectedLevel = await this.detectConfigurationLevel();
-      console.log('🔍 Detected level:', detectedLevel);
       
-      // If level is explicitly set in config, use it
+      // Use explicitly set level if provided, otherwise use detected level
       if (this.config.level) {
-        console.log('🔍 Using explicitly set level:', this.config.level);
         this.level = this.config.level;
       } else {
         this.level = detectedLevel;
       }
       
-      console.log('🔍 Final level:', this.level);
-      
-      // Monitoring: Setting up configuration
-      
-      // Setup based on detected level
-      console.log('🔧 Setting up monitoring for level:', this.level);
+      // Setup monitoring based on detected level
       await this.setupByLevel(this.level);
       
-      // Phase 1: Initialize optimization modules
-      console.log('🚀 Initializing Phase 1 optimizations...');
+      // Initialize optimization modules
       await this.initializeOptimizations();
-      
-      // Phase 2: Initialize database optimizations
-      console.log('🚀 Initializing Phase 2 optimizations...');
       await this.initializeDatabaseOptimizations();
+      await this.initializeRealTimeOptimizations();
+      await this.initializeAdvancedAnalyticsOptimizations();
+      await this.initializeSecurityOptimizations();
       
-          // Phase 3: Initialize real-time optimizations
-    console.log('🚀 Initializing Phase 3 optimizations...');
-    await this.initializeRealTimeOptimizations();
-    
-    // Phase 4: Initialize advanced analytics optimizations
-    console.log('🚀 Initializing Phase 4 optimizations...');
-    await this.initializeAdvancedAnalyticsOptimizations();
-    
-    // Phase 5: Initialize security optimizations
-    console.log('🚀 Initializing Phase 5 optimizations...');
-    await this.initializeSecurityOptimizations();
+      // Setup event listeners for optimization modules
+      this.setupOptimizationListeners();
       
-      // Log server start/restart
-      await this.logServerEvent('startup');
+      // Setup routes
+      await this.setupRoutes();
       
-      // Ensure React build
+      // Ensure React dashboard is built
       this.ensureReactBuild();
       
-          // Setup routes
-    await this.setupRoutes();
-      
-      // Start console capture for terminal logs
-      consoleCapture.start();
-      consoleCapture.captureProcessEvents();
-      
-      // Forward console logs to logStore
-      consoleCapture.on('newConsoleLog', (logEntry) => {
-        // Monitoring: Received console log
-        if (this.logStore) {
-          this.logStore.addLog({
-            level: logEntry.level || 'info',
-            message: logEntry.message || logEntry,
-            timestamp: logEntry.timestamp || new Date().toISOString(),
-            method: 'CONSOLE',
-            url: '/console',
-            path: '/console',
-            statusCode: 200,
-            responseTime: 0,
-            instanceId: this.instanceId,
-            source: 'console'
-          });
-        } else {
-          // Monitoring: logStore not available for console log forwarding
-        }
-      });
-      
-      // Monitoring: Configuration initialized successfully
-      // Instance ID and start time set
-      console.log('✅ Monitoring initialization completed successfully');
+      // Log server start event
+      await this.logServerEvent('start');
       
     } catch (error) {
-      console.error('❌ Monitoring: Initialization failed, falling back to in-memory mode:', error.message);
-      console.error('Stack trace:', error.stack);
-      console.error('Error details:', {
-        name: error.name,
-        message: error.message,
-        code: error.code,
-        errno: error.errno
-      });
-      
-      // Emergency fallback to basic in-memory
-      this.logStore = new LogStore(1000);
-      this.level = 'fallback';
-      this.setupRoutes();
+      console.error('❌ Failed to initialize monitoring:', error);
+      throw error;
     }
   }
 
@@ -268,7 +206,6 @@ class MonitoringService {
       // Set up event listeners for optimization feedback
       this.setupOptimizationListeners();
       
-      console.log('✅ Phase 1 optimizations initialized');
     } catch (error) {
       console.error('❌ Failed to initialize optimizations:', error);
       // Continue without optimizations
@@ -286,7 +223,6 @@ class MonitoringService {
       // Set up database optimization event listeners
       this.setupDatabaseOptimizationListeners();
       
-      console.log('✅ Phase 2 optimizations initialized');
     } catch (error) {
       console.error('❌ Failed to initialize database optimizations:', error);
       // Continue without database optimizations
@@ -304,7 +240,6 @@ class MonitoringService {
       // Set up real-time optimization event listeners
       this.setupRealTimeOptimizationListeners();
       
-      console.log('✅ Phase 3 optimizations initialized');
     } catch (error) {
       console.error('❌ Failed to initialize real-time optimizations:', error);
       // Continue without real-time optimizations
@@ -322,7 +257,6 @@ class MonitoringService {
       // Set up advanced analytics event listeners
       this.setupAdvancedAnalyticsListeners();
       
-      console.log('✅ Phase 4 optimizations initialized');
     } catch (error) {
       console.error('❌ Failed to initialize advanced analytics optimizations:', error);
       // Continue without advanced analytics optimizations
@@ -340,7 +274,6 @@ class MonitoringService {
       // Set up security event listeners
       this.setupSecurityListeners();
       
-      console.log('✅ Phase 5 optimizations initialized');
     } catch (error) {
       console.error('❌ Failed to initialize security optimizations:', error);
       // Continue without security optimizations
@@ -362,7 +295,7 @@ class MonitoringService {
     });
     
     this.memoryManager.on('samplingRateChanged', (change) => {
-      console.log(`📊 Sampling rate changed: ${(change.from * 100).toFixed(1)}% → ${(change.to * 100).toFixed(1)}%`);
+      // console.log(`📊 Sampling rate changed: ${(change.from * 100).toFixed(1)}% → ${(change.to * 100).toFixed(1)}%`);
       // Update logStore sampling rate if available
       if (this.logStore && typeof this.logStore.setSamplingRate === 'function') {
         this.logStore.setSamplingRate(change.to);
@@ -380,7 +313,7 @@ class MonitoringService {
     });
     
     this.performanceOptimizer.on('slowQuery', (query) => {
-      console.warn(`🐌 Slow query detected: ${query.duration}ms`);
+      // console.warn(`🐌 Slow query detected: ${query.duration}ms`);
       this.logError({
         type: 'slow_query',
         message: `Slow query: ${query.duration}ms`,
@@ -395,11 +328,11 @@ class MonitoringService {
   setupDatabaseOptimizationListeners() {
     // Database optimizer events
     this.databaseOptimizer.on('queryCached', (data) => {
-      console.log(`💾 Query cached: ${data.queryId}`);
+      // console.log(`💾 Query cached: ${data.queryId}`);
     });
     
     this.databaseOptimizer.on('slowQuery', (query) => {
-      console.warn(`🐌 Slow database query: ${query.duration}ms`);
+      // console.warn(`🐌 Slow database query: ${query.duration}ms`);
       this.logError({
         type: 'slow_database_query',
         message: `Slow database query: ${query.duration}ms`,
@@ -408,7 +341,7 @@ class MonitoringService {
     });
     
     this.databaseOptimizer.on('queryError', (error) => {
-      console.error(`❌ Database query error: ${error.error}`);
+      // console.error(`❌ Database query error: ${error.error}`);
       this.logError({
         type: 'database_query_error',
         message: error.error,
@@ -417,7 +350,7 @@ class MonitoringService {
     });
     
     this.databaseOptimizer.on('performanceWarning', (warning) => {
-      console.warn(`⚠️ Database performance warning: ${warning.type}`);
+      // console.warn(`⚠️ Database performance warning: ${warning.type}`);
       this.logError({
         type: 'database_performance_warning',
         message: warning.type,
@@ -426,7 +359,7 @@ class MonitoringService {
     });
     
     this.databaseOptimizer.on('indexAnalysis', (analysis) => {
-      console.log(`🔍 Index analysis completed: ${analysis.suggestions.length} suggestions`);
+      // console.log(`🔍 Index analysis completed: ${analysis.suggestions.length} suggestions`);
     });
   }
 
@@ -436,23 +369,23 @@ class MonitoringService {
   setupRealTimeOptimizationListeners() {
     // Real-time optimizer events
     this.realTimeOptimizer.on('connectionEstablished', (connection) => {
-      console.log(`🔗 Real-time connection established: ${connection.id}`);
+      // console.log(`🔗 Real-time connection established: ${connection.id}`);
     });
     
     this.realTimeOptimizer.on('sseEstablished', (connection) => {
-      console.log(`📡 SSE connection established: ${connection.id}`);
+      // console.log(`📡 SSE connection established: ${connection.id}`);
     });
     
     this.realTimeOptimizer.on('messageSent', (data) => {
-      console.log(`📤 Real-time message sent: ${data.connectionId}`);
+      // console.log(`📤 Real-time message sent: ${data.connectionId}`);
     });
     
     this.realTimeOptimizer.on('messageReceived', (data) => {
-      console.log(`📥 Real-time message received: ${data.connectionId}`);
+      // console.log(`📥 Real-time message received: ${data.connectionId}`);
     });
     
     this.realTimeOptimizer.on('connectionError', (data) => {
-      console.error(`❌ Real-time connection error: ${data.connectionId}`);
+      // console.error(`❌ Real-time connection error: ${data.connectionId}`);
       this.logError({
         type: 'realtime_connection_error',
         message: `Connection error: ${data.connectionId}`,
@@ -461,7 +394,7 @@ class MonitoringService {
     });
     
     this.realTimeOptimizer.on('performanceWarning', (warning) => {
-      console.warn(`⚠️ Real-time performance warning: ${warning.type}`);
+      // console.warn(`⚠️ Real-time performance warning: ${warning.type}`);
       this.logError({
         type: 'realtime_performance_warning',
         message: warning.type,
@@ -470,7 +403,7 @@ class MonitoringService {
     });
     
     this.realTimeOptimizer.on('fallbackUsed', (data) => {
-      console.log(`🔄 Real-time fallback used: ${data.connectionId}`);
+      // console.log(`🔄 Real-time fallback used: ${data.connectionId}`);
     });
   }
 
@@ -480,11 +413,11 @@ class MonitoringService {
   setupAdvancedAnalyticsListeners() {
     // Advanced analytics events
     this.advancedAnalytics.on('modelUpdated', (data) => {
-      console.log(`🤖 ML model updated: ${data.metricType}, accuracy: ${(data.accuracy * 100).toFixed(1)}%`);
+      // console.log(`🤖 ML model updated: ${data.metricType}, accuracy: ${(data.accuracy * 100).toFixed(1)}%`);
     });
     
     this.advancedAnalytics.on('anomalyDetected', (anomaly) => {
-      console.warn(`🚨 Anomaly detected: ${anomaly.metric} = ${anomaly.value} (severity: ${anomaly.severity})`);
+      // console.warn(`🚨 Anomaly detected: ${anomaly.metric} = ${anomaly.value} (severity: ${anomaly.severity})`);
       this.logError({
         type: 'anomaly_detected',
         message: `Anomaly in ${anomaly.metric}`,
@@ -493,19 +426,19 @@ class MonitoringService {
     });
     
     this.advancedAnalytics.on('predictionMade', (prediction) => {
-      console.log(`🔮 Prediction made: ${prediction.metricType} = ${prediction.predictedValue.toFixed(2)}`);
+      // console.log(`🔮 Prediction made: ${prediction.metricType} = ${prediction.predictedValue.toFixed(2)}`);
     });
     
     this.advancedAnalytics.on('businessMetricUpdated', (data) => {
-      console.log(`📊 Business metric updated: ${data.metric} = ${data.value} (target: ${data.target})`);
+      // console.log(`📊 Business metric updated: ${data.metric} = ${data.value} (target: ${data.target})`);
     });
     
     this.advancedAnalytics.on('trendsAnalyzed', (data) => {
-      console.log(`📈 Trends analyzed: ${Object.keys(data.trends).length} metrics, ${data.recommendations.length} recommendations`);
+      // console.log(`📈 Trends analyzed: ${Object.keys(data.trends).length} metrics, ${data.recommendations.length} recommendations`);
     });
     
     this.advancedAnalytics.on('insightsGenerated', (insights) => {
-      console.log(`🧠 Generated ${insights.length} predictive insights`);
+      // console.log(`🧠 Generated ${insights.length} predictive insights`);
     });
   }
 
@@ -515,27 +448,27 @@ class MonitoringService {
   setupSecurityListeners() {
     // Security optimizer events
     this.securityOptimizer.on('requestBlocked', (data) => {
-      console.log(`🚫 Request blocked: ${data.ip} (${data.reason})`);
+      // console.log(`🚫 Request blocked: ${data.ip} (${data.reason})`);
     });
     
     this.securityOptimizer.on('rateLimitExceeded', (data) => {
-      console.warn(`⚠️ Rate limit exceeded: ${data.ip} on ${data.endpoint}`);
+      // console.warn(`⚠️ Rate limit exceeded: ${data.ip} on ${data.endpoint}`);
     });
     
     this.securityOptimizer.on('authSuccess', (data) => {
-      console.log(`🔐 Authentication successful: ${data.ip} (${data.method})`);
+      // console.log(`🔐 Authentication successful: ${data.ip} (${data.method})`);
     });
     
     this.securityOptimizer.on('authFailed', (data) => {
-      console.warn(`⚠️ Authentication failed: ${data.ip} (${data.reason})`);
+      // console.warn(`⚠️ Authentication failed: ${data.ip} (${data.reason})`);
     });
     
     this.securityOptimizer.on('ipBlocked', (data) => {
-      console.log(`🚫 IP blocked: ${data.ip} (${data.reason})`);
+      // console.log(`🚫 IP blocked: ${data.ip} (${data.reason})`);
     });
     
     this.securityOptimizer.on('threatDetected', (threats) => {
-      console.error(`🚨 Threats detected: ${threats.length} threats`);
+      // console.error(`🚨 Threats detected: ${threats.length} threats`);
       this.logError({
         type: 'security_threat',
         message: `Detected ${threats.length} security threats`,
@@ -544,7 +477,7 @@ class MonitoringService {
     });
     
     this.securityOptimizer.on('ddosDetected', (data) => {
-      console.error(`🚨 DDoS attack detected: ${data.totalRequests} requests`);
+      // console.error(`🚨 DDoS attack detected: ${data.totalRequests} requests`);
       this.logError({
         type: 'ddos_attack',
         message: `DDoS attack detected`,
@@ -553,7 +486,7 @@ class MonitoringService {
     });
     
     this.securityOptimizer.on('metricsUpdated', (data) => {
-      console.log(`📊 Security metrics updated: ${data.activeSessions} sessions, ${data.blockedIPs} blocked IPs`);
+      // console.log(`📊 Security metrics updated: ${data.activeSessions} sessions, ${data.blockedIPs} blocked IPs`);
     });
   }
 
@@ -561,24 +494,24 @@ class MonitoringService {
    * Detect the appropriate configuration level based on environment
    */
   async detectConfigurationLevel() {
-    console.log('🔍 Checking environment variables for Level 3...');
-    console.log(`MONGODB_URL: ${process.env.MONGODB_URL ? 'SET' : 'NOT SET'}`);
-    console.log(`REDIS_URL: ${process.env.REDIS_URL ? 'SET' : 'NOT SET'}`);
+    // console.log('🔍 Checking environment variables for Level 3...');
+    // console.log(`MONGODB_URL: ${process.env.MONGODB_URL ? 'SET' : 'NOT SET'}`);
+    // console.log(`REDIS_URL: ${process.env.REDIS_URL ? 'SET' : 'NOT SET'}`);
     
     // Check for enterprise-level setup (MongoDB + Redis)
     if (process.env.MONGODB_URL && process.env.REDIS_URL) {
-      console.log('✅ Level 3 detected: MongoDB + Redis available');
+      // console.log('✅ Level 3 detected: MongoDB + Redis available');
       return 'level3';
     }
     
     // Check for persistence setup (file-based)
     if (await this.canWriteFiles()) {
-      console.log('✅ Level 2 detected: File persistence available');
+      // console.log('✅ Level 2 detected: File persistence available');
       return 'level2';
     }
     
     // Fallback to in-memory
-    console.log('⚠️ Level 1 detected: In-memory fallback');
+    // console.log('⚠️ Level 1 detected: In-memory fallback');
     return 'level1';
   }
 
@@ -586,25 +519,25 @@ class MonitoringService {
    * Setup monitoring based on detected level
    */
   async setupByLevel(level) {
-    console.log('🔧 Setting up monitoring for level:', level);
+    // console.log('🔧 Setting up monitoring for level:', level);
     
     switch (level) {
       case 'level3':
-        console.log('🏢 Calling setupLevel3Enterprise...');
+        // console.log('🏢 Calling setupLevel3Enterprise...');
         await this.setupLevel3Enterprise();
         break;
       case 'level2':
-        console.log('💾 Calling setupLevel2Persistence...');
+        // console.log('💾 Calling setupLevel2Persistence...');
         await this.setupLevel2Persistence();
         break;
       case 'level1':
       default:
-        console.log('🧠 Calling setupLevel1Memory...');
+        // console.log('🧠 Calling setupLevel1Memory...');
         await this.setupLevel1Memory();
         break;
     }
     
-    console.log('✅ Setup completed for level:', level);
+    // console.log('✅ Setup completed for level:', level);
   }
 
   /**
@@ -612,21 +545,21 @@ class MonitoringService {
    */
   async setupLevel3Enterprise() {
     try {
-      console.log('🏢 Setting up Level 3 Enterprise monitoring...');
+      // console.log('🏢 Setting up Level 3 Enterprise monitoring...');
       
       // Initialize database connection
-      console.log('📊 Connecting to MongoDB...');
+      // console.log('📊 Connecting to MongoDB...');
       const dbConnected = await monitoringDatabase.connect();
-      console.log('📊 MongoDB connection result:', dbConnected);
+      // console.log('📊 MongoDB connection result:', dbConnected);
       
       if (!dbConnected) {
-        console.warn('⚠️ MongoDB connection failed, falling back to Level 2 persistence');
+        // console.warn('⚠️ MongoDB connection failed, falling back to Level 2 persistence');
         await this.setupLevel2Persistence();
         return;
       }
       
       // Setup distributed cluster
-      console.log('🌐 Setting up Redis cluster...');
+      // console.log('🌐 Setting up Redis cluster...');
       this.cluster = new DistributedMonitoringCluster({
         redisUrl: process.env.REDIS_URL,
         projectName: this.config.projectName,
@@ -634,16 +567,16 @@ class MonitoringService {
       });
       
       await this.cluster.initialize();
-      console.log('✅ Redis cluster initialized');
+      // console.log('✅ Redis cluster initialized');
       
       // Determine database configuration based on monitoring level and options
       const databaseConfig = this.getDatabaseConfig();
-      console.log(`🗄️ Using database: ${databaseConfig.database}`);
-      console.log(`🔍 Monitoring level: ${this.level}`);
-      console.log(`📊 Instance isolation: ${this.config.instanceIsolation ? 'ENABLED' : 'DISABLED'}`);
+      // console.log(`🗄️ Using database: ${databaseConfig.database}`);
+      // console.log(`🔍 Monitoring level: ${this.level}`);
+      // console.log(`�� Instance isolation: ${this.config.instanceIsolation ? 'ENABLED' : 'DISABLED'}`);
       
       // Setup persistent log store with MongoDB
-      console.log('💾 Setting up MongoDB-based log store...');
+      // console.log('💾 Setting up MongoDB-based log store...');
       this.logStore = new LogStore({
         enablePersistence: this.config.forceMongoDBOnly ? false : true, // Disable file persistence if forceMongoDBOnly is true
         enableDistributed: true,
@@ -663,11 +596,11 @@ class MonitoringService {
       });
       
       await this.logStore.initialize();
-      console.log('✅ LogStore initialized');
+      // console.log('✅ LogStore initialized');
       
       // Initialize plugin manager
       await this.pluginManager.initialize(this.logStore, this.cluster);
-      console.log('✅ Plugin manager initialized');
+      // console.log('✅ Plugin manager initialized');
       
       // Register default plugins
       const alertingPlugin = new AlertingPlugin({
@@ -686,9 +619,9 @@ class MonitoringService {
       });
       this.pluginManager.registerPlugin(mlAnalyticsPlugin);
       
-      console.log('✅ Enterprise monitoring cluster initialized');
-      console.log('✅ MongoDB-based log store initialized');
-      console.log('✅ Level 3 monitoring setup complete');
+      // console.log('✅ Enterprise monitoring cluster initialized');
+      // console.log('✅ MongoDB-based log store initialized');
+      // console.log('✅ Level 3 monitoring setup complete');
       
     } catch (error) {
       console.error('❌ Failed to setup Level 3 Enterprise monitoring:', error);
@@ -704,7 +637,7 @@ class MonitoringService {
     try {
       // If forceMongoDBOnly is true, skip file persistence
       if (this.config.forceMongoDBOnly) {
-        console.log('🗄️ Force MongoDB-only mode: Skipping file persistence setup');
+        // console.log('🗄️ Force MongoDB-only mode: Skipping file persistence setup');
         await this.setupLevel1Memory();
         return;
       }
@@ -725,7 +658,7 @@ class MonitoringService {
       
       await this.logStore.initialize();
       
-      console.log('💾 Persistent monitoring storage initialized');
+      // console.log('💾 Persistent monitoring storage initialized');
       
     } catch (error) {
       console.error('Failed to setup persistent monitoring:', error);
@@ -738,7 +671,7 @@ class MonitoringService {
    */
   async setupLevel1Memory() {
     this.logStore = new LogStore(1000);
-    console.log('🧠 In-memory monitoring storage initialized');
+    // console.log('🧠 In-memory monitoring storage initialized');
   }
 
   /**
@@ -875,12 +808,12 @@ class MonitoringService {
     const buildPath = path.join(dashboardPath, 'build');
     
     if (!fs.existsSync(buildPath)) {
-      console.log('🔨 Building React dashboard...');
+      // console.log('🔨 Building React dashboard...');
       
       try {
         // Check if we're in a development environment
         if (this.isDevelopment) {
-          console.log('⚠️  Dashboard not built. Run "npm run build" to build the dashboard.');
+          // console.log('⚠️  Dashboard not built. Run "npm run build" to build the dashboard.');
           return;
         }
         
@@ -890,7 +823,7 @@ class MonitoringService {
           stdio: 'pipe' 
         });
         
-        console.log('✅ React dashboard built successfully');
+        // console.log('✅ React dashboard built successfully');
         
       } catch (error) {
         console.error('❌ Failed to build React dashboard:', error.message);
@@ -917,11 +850,11 @@ class MonitoringService {
    * Static method to integrate monitoring into an Express app
    */
   static async integrate(app, options = {}) {
-    console.log('🔍 Monitoring: integrate method called');
+    // console.log('🔍 Monitoring: integrate method called');
     const monitoring = new MonitoringService(options);
-    console.log('🔍 Monitoring: MonitoringService instance created');
+    // console.log('🔍 Monitoring: MonitoringService instance created');
     await monitoring.initialize();
-    console.log('🔍 Monitoring: initialize method completed');
+    // console.log('🔍 Monitoring: initialize method completed');
     
     // Add monitoring middleware
     app.use(monitoring.getMiddleware());
@@ -931,7 +864,7 @@ class MonitoringService {
     
     // Graceful shutdown
     const shutdown = async () => {
-      console.log('🛑 Shutting down monitoring...');
+      // console.log('🛑 Shutting down monitoring...');
       
       if (monitoring.cluster) {
         await monitoring.cluster.shutdown();
@@ -1036,7 +969,7 @@ class MonitoringService {
    */
   logServerStart(port) {
     const message = `🚀 Server started on port ${port}`;
-    console.log(message);
+    // console.log(message);
     
     if (this.logStore) {
       this.logStore.addLog({ 
@@ -1081,7 +1014,7 @@ class MonitoringService {
       try {
         this.cluster.broadcastError(enhancedError);
       } catch (error) {
-        console.warn('Failed to broadcast error to cluster:', error.message);
+        // console.warn('Failed to broadcast error to cluster:', error.message);
       }
     }
   }

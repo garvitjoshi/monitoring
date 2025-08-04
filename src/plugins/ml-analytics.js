@@ -43,48 +43,100 @@ export class MLAnalyticsPlugin extends BasePlugin {
   /**
    * Initialize ML models
    */
-  async initialize(logStore, cluster = null) {
-    await super.initialize(logStore, cluster);
-    
-    // Start ML processing
-    this.startMLProcessing();
-    
-    console.log('🤖 [MLAnalyticsPlugin] Machine learning models initialized');
+  async initialize() {
+    try {
+      // Initialize ML models for different metrics
+      this.models = {
+        responseTime: this.createModel('responseTime'),
+        errorRate: this.createModel('errorRate'),
+        throughput: this.createModel('throughput')
+      };
+      
+      // Initialize anomaly detectors
+      this.anomalyDetectors = {
+        responseTime: this.createAnomalyDetector('responseTime'),
+        errorRate: this.createAnomalyDetector('errorRate'),
+        throughput: this.createAnomalyDetector('throughput')
+      };
+      
+      // Initialize business metrics
+      this.businessMetrics = {
+        response_time: { target: 200, current: 0 },
+        error_rate: { target: 0.01, current: 0 },
+        throughput: { target: 1000, current: 0 }
+      };
+      
+    } catch (error) {
+      console.error('❌ [MLAnalyticsPlugin] Error initializing ML models:', error);
+      throw error;
+    }
   }
 
   /**
-   * Start ML processing
-   */
-  startMLProcessing() {
-    // Update models periodically
-    setInterval(() => {
-      this.updateModels();
-    }, this.config.updateInterval);
-
-    // Generate predictions every minute
-    setInterval(() => {
-      this.generatePredictions();
-    }, 60000);
-  }
-
-  /**
-   * Called when a new log entry is added
+   * Process new log entry
    */
   onNewLog(logEntry) {
-    if (!this.enabled) return;
-
     try {
-      // Add to training data
-      this.addToTrainingData(logEntry);
+      // Extract metrics from log entry
+      const metrics = this.extractMetrics(logEntry);
       
-      // Detect anomalies
-      this.detectAnomalies(logEntry);
+      // Update training data
+      this.updateTrainingData(metrics);
       
-      // Update trends
-      this.updateTrends(logEntry);
+      // Update models
+      this.updateModels(metrics);
+      
+      // Check for anomalies
+      this.detectAnomalies(metrics);
+      
+      // Update business metrics
+      this.updateBusinessMetrics(metrics);
+      
+      // Generate predictions
+      this.generatePredictions();
       
     } catch (error) {
       console.error('❌ [MLAnalyticsPlugin] Error processing log:', error);
+    }
+  }
+
+  /**
+   * Update ML models with new data
+   */
+  updateModels(metrics) {
+    try {
+      // Update each model with new data
+      for (const [metricType, value] of Object.entries(metrics)) {
+        if (this.models[metricType] && typeof value === 'number') {
+          this.models[metricType].update(value);
+        }
+      }
+      
+    } catch (error) {
+      console.error('❌ [MLAnalyticsPlugin] Error updating models:', error);
+    }
+  }
+
+  /**
+   * Detect anomalies in metrics
+   */
+  detectAnomalies(metrics) {
+    try {
+      for (const [metricType, value] of Object.entries(metrics)) {
+        if (this.anomalyDetectors[metricType] && typeof value === 'number') {
+          const isAnomaly = this.anomalyDetectors[metricType].detect(value);
+          if (isAnomaly) {
+            this.emit('anomaly', {
+              metric: metricType,
+              value: value,
+              severity: 'high',
+              timestamp: new Date().toISOString()
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('❌ [MLAnalyticsPlugin] Error detecting anomalies:', error);
     }
   }
 
@@ -125,7 +177,6 @@ export class MLAnalyticsPlugin extends BasePlugin {
       // Update throughput model
       this.updateThroughputModel();
       
-      console.log('🤖 [MLAnalyticsPlugin] Models updated with', this.trainingData.length, 'data points');
     } catch (error) {
       console.error('❌ [MLAnalyticsPlugin] Error updating models:', error);
     }
@@ -246,7 +297,6 @@ export class MLAnalyticsPlugin extends BasePlugin {
         this.anomalies.push(anomaly);
         this.emit('anomaly', anomaly);
         
-        console.log(`🚨 [MLAnalyticsPlugin] Response time anomaly detected: ${responseTime}ms (expected: ${mean.toFixed(0)}ms, z-score: ${zScore.toFixed(2)})`);
       }
     }
   }

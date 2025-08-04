@@ -51,12 +51,12 @@ export class LogStore extends MetricsLogStore {
    */
   async initializeComplete() {
     try {
-      console.log('🚀 [LogStore] Initializing complete monitoring system...');
+      // console.log('🚀 [LogStore] Initializing complete monitoring system...');
       
       // Wait for all async initializations to complete
       await this.waitForInitialization();
       
-      console.log('✅ [LogStore] Complete monitoring system initialized successfully');
+      // console.log('✅ [LogStore] Complete monitoring system initialized successfully');
       
       // Emit ready event
       this.emit('ready');

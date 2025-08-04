@@ -21,8 +21,6 @@ class ConsoleCapture extends EventEmitter {
   start() {
     if (this.isCapturing) return;
     
-    console.log('🔧 Console capture starting...');
-    
     // Store original console methods
     this.originalConsole = {
       log: console.log,
@@ -72,58 +70,54 @@ class ConsoleCapture extends EventEmitter {
     
     // Capture process events
     this.captureProcessEvents();
-    
-    console.log('🎯 Console capture started - terminal logs now streaming!');
-    console.log('✅ Console capture is now active and capturing logs!');
   }
 
   stop() {
     if (!this.isCapturing) return;
-
+    
     // Restore original console methods
-    Object.assign(console, this.originalConsole);
+    console.log = this.originalConsole.log;
+    console.error = this.originalConsole.error;
+    console.warn = this.originalConsole.warn;
+    console.info = this.originalConsole.info;
+    console.debug = this.originalConsole.debug;
+    
     this.isCapturing = false;
-    console.log('🛑 Console capture stopped');
   }
 
   captureLog(level, args) {
-    const timestamp = new Date().toISOString();
-    const message = args.map(arg => {
-      if (typeof arg === 'object') {
-        try {
-          return JSON.stringify(arg, null, 2);
-        } catch (e) {
-          return String(arg);
-        }
+    try {
+      const message = args.map(arg => 
+        typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
+      ).join(' ');
+      
+      const logEntry = {
+        id: `console_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        timestamp: new Date().toISOString(),
+        level: level,
+        type: 'console',
+        message: message,
+        source: 'server'
+      };
+      
+      this.logs.unshift(logEntry);
+      
+      // Keep only the last maxLogs
+      if (this.logs.length > this.maxLogs) {
+        this.logs = this.logs.slice(0, this.maxLogs);
       }
-      return String(arg);
-    }).join(' ');
-
-    const logEntry = {
-      id: `console_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp,
-      level,
-      type: 'console',
-      message: message,
-      source: 'server'
-    };
-
-    // Debug: Log to original console to verify capture is working
-    this.originalConsole.log(`🔍 Console capture: ${level} - ${message}`);
-
-    // Add to logs array (newest first)
-    this.logs.unshift(logEntry);
-    
-    // Maintain circular buffer
-    if (this.logs.length > this.maxLogs) {
-      this.logs = this.logs.slice(0, this.maxLogs);
+      
+      this.emit('newConsoleLog', logEntry);
+      
+      // Also log to original console for debugging
+      this.originalConsole.log(`🔍 Console capture: ${level} - ${message}`);
+      
+    } catch (error) {
+      console.error('❌ Error in console capture:', error);
     }
-
-    // Emit for real-time streaming
-    this.emit('newConsoleLog', logEntry);
   }
 
-  getLogs(limit = 100) {
+  getLogs(limit = 1000) {
     return this.logs.slice(0, limit);
   }
 
@@ -132,29 +126,29 @@ class ConsoleCapture extends EventEmitter {
     this.emit('consoleClear');
   }
 
-  // Capture process events too
   captureProcessEvents() {
-    process.on('uncaughtException', (error) => {
-      this.captureLog('error', [`💥 Uncaught Exception: ${error.message}`, error.stack]);
-    });
-
-    process.on('unhandledRejection', (reason, promise) => {
-      this.captureLog('error', [`🚨 Unhandled Promise Rejection:`, reason]);
-    });
-
-    process.on('warning', (warning) => {
-      this.captureLog('warn', [`⚠️ Process Warning: ${warning.message}`]);
-    });
-
-    // Capture startup logs
-    this.captureLog('info', ['🚀 Server process started']);
-    this.captureLog('info', [`📊 Node.js version: ${process.version}`]);
-    this.captureLog('info', [`🏠 Working directory: ${process.cwd()}`]);
-    this.captureLog('info', [`🆔 Process ID: ${process.pid}`]);
+    try {
+      // Capture process start info
+      this.captureLog('info', ['🚀 Server process started']);
+      this.captureLog('info', [`📊 Node.js version: ${process.version}`]);
+      this.captureLog('info', [`🏠 Working directory: ${process.cwd()}`]);
+      this.captureLog('info', [`🆔 Process ID: ${process.pid}`]);
+      
+      // Capture uncaught exceptions
+      process.on('uncaughtException', (error) => {
+        this.captureLog('error', [`❌ Uncaught Exception: ${error.message}`]);
+        this.captureLog('error', [`📚 Stack: ${error.stack}`]);
+      });
+      
+      // Capture unhandled promise rejections
+      process.on('unhandledRejection', (reason, promise) => {
+        this.captureLog('error', [`❌ Unhandled Promise Rejection: ${reason}`]);
+      });
+      
+    } catch (error) {
+      console.error('❌ Error setting up process event capture:', error);
+    }
   }
 }
 
-// Create singleton instance
-const consoleCapture = new ConsoleCapture();
-
-export default consoleCapture; 
+export default new ConsoleCapture(); 

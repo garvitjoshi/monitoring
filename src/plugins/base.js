@@ -30,25 +30,16 @@ export class BasePlugin extends EventEmitter {
 
   /**
    * Initialize the plugin
-   * Called when the plugin is loaded
    */
-  async initialize(logStore, cluster = null) {
-    this.logStore = logStore;
-    this.cluster = cluster;
-    
-    // Listen for log events
-    if (this.logStore) {
-      this.logStore.on('newLog', (logEntry) => {
-        this.onNewLog(logEntry);
-      });
-      
-      this.logStore.on('logsCleared', () => {
-        this.onLogsCleared();
-      });
+  async initialize() {
+    try {
+      await this.onInitialize();
+      this.initialized = true;
+      this.emit('initialized');
+    } catch (error) {
+      console.error(`❌ [Plugin] Failed to initialize ${this.name}:`, error);
+      throw error;
     }
-    
-    console.log(`🔌 [Plugin] ${this.name} v${this.version} initialized`);
-    this.emit('initialized');
   }
 
   /**
@@ -83,28 +74,48 @@ export class BasePlugin extends EventEmitter {
   /**
    * Enable the plugin
    */
-  enable() {
-    this.enabled = true;
-    this.emit('enabled');
-    console.log(`🔌 [Plugin] ${this.name} enabled`);
+  async enable() {
+    try {
+      if (!this.initialized) {
+        await this.initialize();
+      }
+      
+      await this.onEnable();
+      this.enabled = true;
+      this.emit('enabled');
+    } catch (error) {
+      console.error(`❌ [Plugin] Failed to enable ${this.name}:`, error);
+      throw error;
+    }
   }
 
   /**
    * Disable the plugin
    */
-  disable() {
-    this.enabled = false;
-    this.emit('disabled');
-    console.log(`🔌 [Plugin] ${this.name} disabled`);
+  async disable() {
+    try {
+      await this.onDisable();
+      this.enabled = false;
+      this.emit('disabled');
+    } catch (error) {
+      console.error(`❌ [Plugin] Failed to disable ${this.name}:`, error);
+      throw error;
+    }
   }
 
   /**
    * Shutdown the plugin
-   * Called when the monitoring service is shutting down
    */
   async shutdown() {
-    console.log(`🔌 [Plugin] ${this.name} shutting down`);
-    this.emit('shutdown');
+    try {
+      await this.onShutdown();
+      this.initialized = false;
+      this.enabled = false;
+      this.emit('shutdown');
+    } catch (error) {
+      console.error(`❌ [Plugin] Failed to shutdown ${this.name}:`, error);
+      throw error;
+    }
   }
 }
 
@@ -124,109 +135,71 @@ export class PluginManager extends EventEmitter {
   /**
    * Register a plugin
    */
-  registerPlugin(plugin) {
-    if (!(plugin instanceof BasePlugin)) {
-      throw new Error('Plugin must extend BasePlugin');
-    }
-
-    this.plugins.set(plugin.name, plugin);
-    console.log(`🔌 [PluginManager] Registered plugin: ${plugin.name}`);
-    
-    // Initialize if logStore is available
-    if (this.logStore) {
-      plugin.initialize(this.logStore, this.cluster);
+  register(plugin) {
+    try {
+      if (this.plugins.has(plugin.name)) {
+        throw new Error(`Plugin ${plugin.name} is already registered`);
+      }
+      
+      this.plugins.set(plugin.name, plugin);
+      this.emit('pluginRegistered', plugin);
+    } catch (error) {
+      console.error(`❌ [PluginManager] Failed to register plugin ${plugin.name}:`, error);
+      throw error;
     }
   }
 
   /**
    * Unregister a plugin
    */
-  unregisterPlugin(pluginName) {
-    const plugin = this.plugins.get(pluginName);
-    if (plugin) {
-      plugin.shutdown();
+  unregister(pluginName) {
+    try {
+      const plugin = this.plugins.get(pluginName);
+      if (!plugin) {
+        throw new Error(`Plugin ${pluginName} not found`);
+      }
+      
       this.plugins.delete(pluginName);
-      console.log(`🔌 [PluginManager] Unregistered plugin: ${pluginName}`);
+      this.emit('pluginUnregistered', plugin);
+    } catch (error) {
+      console.error(`❌ [PluginManager] Failed to unregister plugin ${pluginName}:`, error);
+      throw error;
     }
   }
 
   /**
    * Initialize all plugins
    */
-  async initialize(logStore, cluster = null) {
-    this.logStore = logStore;
-    this.cluster = cluster;
-
-    console.log(`🔌 [PluginManager] Initializing ${this.plugins.size} plugins...`);
-
-    for (const [name, plugin] of this.plugins) {
-      try {
-        await plugin.initialize(logStore, cluster);
-      } catch (error) {
-        console.error(`❌ [PluginManager] Failed to initialize plugin ${name}:`, error);
+  async initializeAll() {
+    try {
+      for (const [name, plugin] of this.plugins) {
+        try {
+          await plugin.initialize();
+        } catch (error) {
+          console.error(`❌ [PluginManager] Failed to initialize plugin ${name}:`, error);
+        }
       }
+    } catch (error) {
+      console.error('❌ [PluginManager] Failed to initialize plugins:', error);
+      throw error;
     }
-
-    console.log(`🔌 [PluginManager] All plugins initialized`);
-  }
-
-  /**
-   * Get all plugins
-   */
-  getPlugins() {
-    return Array.from(this.plugins.values());
-  }
-
-  /**
-   * Get plugin by name
-   */
-  getPlugin(name) {
-    return this.plugins.get(name);
-  }
-
-  /**
-   * Enable a plugin
-   */
-  enablePlugin(name) {
-    const plugin = this.plugins.get(name);
-    if (plugin) {
-      plugin.enable();
-    }
-  }
-
-  /**
-   * Disable a plugin
-   */
-  disablePlugin(name) {
-    const plugin = this.plugins.get(name);
-    if (plugin) {
-      plugin.disable();
-    }
-  }
-
-  /**
-   * Get all plugin statuses
-   */
-  getPluginStatuses() {
-    const statuses = {};
-    for (const [name, plugin] of this.plugins) {
-      statuses[name] = plugin.getStatus();
-    }
-    return statuses;
   }
 
   /**
    * Shutdown all plugins
    */
-  async shutdown() {
-    console.log(`🔌 [PluginManager] Shutting down all plugins...`);
-    
-    for (const [name, plugin] of this.plugins) {
-      try {
-        await plugin.shutdown();
-      } catch (error) {
-        console.error(`❌ [PluginManager] Failed to shutdown plugin ${name}:`, error);
+  async shutdownAll() {
+    try {
+      for (const [name, plugin] of this.plugins) {
+        try {
+          await plugin.shutdown();
+        } catch (error) {
+          console.error(`❌ [PluginManager] Failed to shutdown plugin ${name}:`, error);
+        }
       }
+    } catch (error) {
+      console.error('❌ [PluginManager] Failed to shutdown plugins:', error);
+      throw error;
     }
   }
 } 

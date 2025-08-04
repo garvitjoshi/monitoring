@@ -53,21 +53,21 @@ export class MemoryManager extends EventEmitter {
    * Initialize memory manager
    */
   async initialize() {
-    console.log('🧠 Initializing Memory Manager...');
-    
-    // Start monitoring
-    this.startMonitoring();
-    
-    // Start garbage collection
-    this.startGarbageCollection();
-    
-    // Set up memory leak detection
-    if (this.config.leakDetection) {
-      this.setupLeakDetection();
+    try {
+      // console.log('🧠 Initializing Memory Manager...');
+      
+      // Start memory monitoring
+      this.startMonitoring();
+      
+      // Start garbage collection scheduling
+      this.startGarbageCollection();
+      
+      // console.log('✅ Memory Manager initialized');
+      
+    } catch (error) {
+      console.error('❌ Failed to initialize Memory Manager:', error);
+      throw error;
     }
-    
-    console.log('✅ Memory Manager initialized');
-    this.emit('initialized');
   }
 
   /**

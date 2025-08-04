@@ -36,23 +36,18 @@ export class AlertingPlugin extends BasePlugin {
   }
 
   /**
-   * Called when a new log entry is added
+   * Process new log entry for alerting
    */
   onNewLog(logEntry) {
-    if (!this.enabled) return;
-
     try {
-      // Check for errors
-      this.checkForErrors(logEntry);
+      // Check for error conditions
+      this.checkErrorConditions(logEntry);
       
-      // Check for slow response times
-      this.checkForSlowResponseTimes(logEntry);
+      // Check for performance conditions
+      this.checkPerformanceConditions(logEntry);
       
-      // Check for anomalies
-      this.checkForAnomalies(logEntry);
-      
-      // Update counters
-      this.updateCounters(logEntry);
+      // Check for security conditions
+      this.checkSecurityConditions(logEntry);
       
     } catch (error) {
       console.error('❌ [AlertingPlugin] Error processing log:', error);
@@ -60,133 +55,94 @@ export class AlertingPlugin extends BasePlugin {
   }
 
   /**
-   * Check for error-based alerts
+   * Check for error conditions
    */
-  checkForErrors(logEntry) {
-    if (logEntry.statusCode >= 400) {
-      const errorKey = `${logEntry.statusCode}:${logEntry.path || logEntry.url}`;
-      const currentCount = this.errorCounts.get(errorKey) || 0;
-      this.errorCounts.set(errorKey, currentCount + 1);
-
-      // Check if error rate is high
-      const totalRequests = this.getTotalRequests();
-      const errorRate = totalRequests > 0 ? currentCount / totalRequests : 0;
-
-      if (errorRate > this.config.errorRateThreshold) {
-        this.sendAlert({
-          type: 'error_rate',
-          severity: 'high',
-          message: `High error rate detected: ${(errorRate * 100).toFixed(1)}% for ${errorKey}`,
-          data: {
-            errorKey,
-            errorRate,
-            threshold: this.config.errorRateThreshold,
-            count: currentCount + 1,
-            totalRequests
-          }
-        });
+  checkErrorConditions(logEntry) {
+    try {
+      // Check for high error rate
+      if (logEntry.statusCode >= 400) {
+        this.errorCount++;
+        const errorRate = this.errorCount / this.totalCount;
+        
+        if (errorRate > this.config.errorRateThreshold) {
+          this.createAlert('high_error_rate', `High error rate detected: ${(errorRate * 100).toFixed(1)}%`);
+        }
       }
+      
+      this.totalCount++;
+    } catch (error) {
+      console.error('❌ [AlertingPlugin] Error checking error conditions:', error);
     }
   }
 
   /**
-   * Check for slow response time alerts
+   * Check for performance conditions
    */
-  checkForSlowResponseTimes(logEntry) {
-    if (logEntry.responseTime && logEntry.responseTime > this.config.responseTimeThreshold) {
-      this.sendAlert({
-        type: 'slow_response',
-        severity: 'medium',
-        message: `Slow response time detected: ${logEntry.responseTime}ms for ${logEntry.path || logEntry.url}`,
-        data: {
-          responseTime: logEntry.responseTime,
-          threshold: this.config.responseTimeThreshold,
-          path: logEntry.path || logEntry.url,
-          method: logEntry.method
-        }
-      });
+  checkPerformanceConditions(logEntry) {
+    try {
+      // Check for slow response times
+      if (logEntry.responseTime > this.config.slowResponseThreshold) {
+        this.createAlert('slow_response', `Slow response time: ${logEntry.responseTime}ms`);
+      }
+      
+      // Check for memory usage
+      const memoryUsage = process.memoryUsage();
+      const heapUsagePercent = (memoryUsage.heapUsed / memoryUsage.heapTotal) * 100;
+      
+      if (heapUsagePercent > this.config.memoryThreshold) {
+        this.createAlert('high_memory_usage', `High memory usage: ${heapUsagePercent.toFixed(1)}%`);
+      }
+      
+    } catch (error) {
+      console.error('❌ [AlertingPlugin] Error checking performance conditions:', error);
     }
   }
 
   /**
-   * Check for anomalies
+   * Check for security conditions
    */
-  checkForAnomalies(logEntry) {
-    // Check for unusual patterns
-    const now = Date.now();
-    const minuteKey = Math.floor(now / 60000);
-    
-    const currentCount = this.responseTimeCounts.get(minuteKey) || 0;
-    this.responseTimeCounts.set(minuteKey, currentCount + 1);
-
-    // Alert if request rate is unusually high
-    if (currentCount > 1000) { // More than 1000 requests per minute
-      this.sendAlert({
-        type: 'high_traffic',
-        severity: 'medium',
-        message: `High traffic detected: ${currentCount + 1} requests in the last minute`,
-        data: {
-          requestCount: currentCount + 1,
-          timeWindow: '1 minute'
-        }
-      });
+  checkSecurityConditions(logEntry) {
+    try {
+      // Check for suspicious IP addresses
+      if (logEntry.ip && this.isSuspiciousIP(logEntry.ip)) {
+        this.createAlert('suspicious_ip', `Suspicious IP detected: ${logEntry.ip}`);
+      }
+      
+      // Check for unusual user agents
+      if (logEntry.userAgent && this.isUnusualUserAgent(logEntry.userAgent)) {
+        this.createAlert('unusual_user_agent', `Unusual user agent: ${logEntry.userAgent}`);
+      }
+      
+    } catch (error) {
+      console.error('❌ [AlertingPlugin] Error checking security conditions:', error);
     }
   }
 
   /**
-   * Update counters
+   * Create and emit an alert
    */
-  updateCounters(logEntry) {
-    const now = Date.now();
-    const hourKey = Math.floor(now / 3600000);
-    
-    // Update hourly alert count
-    const currentHourCount = this.alertCounts.get(hourKey) || 0;
-    this.alertCounts.set(hourKey, currentHourCount);
-  }
-
-  /**
-   * Send an alert
-   */
-  sendAlert(alert) {
-    const now = Date.now();
-    const alertKey = `${alert.type}:${alert.data?.errorKey || alert.data?.path || 'general'}`;
-    
-    // Check cooldown
-    const lastAlert = this.lastAlertTime.get(alertKey);
-    if (lastAlert && (now - lastAlert) < this.config.alertCooldown) {
-      return; // Still in cooldown
-    }
-
-    // Check hourly limit
-    const hourKey = Math.floor(now / 3600000);
-    const hourlyCount = this.alertCounts.get(hourKey) || 0;
-    if (hourlyCount >= this.config.maxAlertsPerHour) {
-      return; // Hourly limit reached
-    }
-
-    // Add timestamp and ID
-    const fullAlert = {
-      ...alert,
-      id: `alert_${now}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: new Date().toISOString(),
-      plugin: this.name
-    };
-
-    // Store alert
-    this.alerts.push(fullAlert);
-    this.lastAlertTime.set(alertKey, now);
-    this.alertCounts.set(hourKey, hourlyCount + 1);
-
-    // Emit alert event
-    this.emit('alert', fullAlert);
-    
-    // Log alert
-    console.log(`🚨 [AlertingPlugin] ${alert.severity.toUpperCase()}: ${alert.message}`);
-    
-    // Send to cluster if available
-    if (this.cluster) {
-      this.cluster.broadcastAlert(fullAlert);
+  createAlert(type, message) {
+    try {
+      const alert = {
+        id: `alert_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        type: type,
+        message: message,
+        severity: this.getSeverity(type),
+        timestamp: new Date().toISOString(),
+        source: 'alerting_plugin'
+      };
+      
+      this.alerts.push(alert);
+      
+      // Keep only recent alerts
+      if (this.alerts.length > this.config.maxAlerts) {
+        this.alerts = this.alerts.slice(-this.config.maxAlerts);
+      }
+      
+      this.emit('alert', alert);
+      
+    } catch (error) {
+      console.error('❌ [AlertingPlugin] Error creating alert:', error);
     }
   }
 

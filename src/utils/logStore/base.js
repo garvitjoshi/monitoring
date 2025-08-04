@@ -53,11 +53,11 @@ export class BaseLogStore extends EventEmitter {
    */
   async initialize() {
     try {
-      console.log('🔧 Initializing Base LogStore...');
+      // console.log('🔧 Initializing Base LogStore...');
       
       // If forceMongoDBOnly is true, disable file persistence
       if (this.config.forceMongoDBOnly) {
-        console.log('🗄️ Force MongoDB-only mode: Disabling file persistence');
+        // console.log('🗄️ Force MongoDB-only mode: Disabling file persistence');
         this.config.enablePersistence = false;
       }
       
@@ -67,7 +67,7 @@ export class BaseLogStore extends EventEmitter {
       // Clean up any existing excluded logs
       this.cleanupExcludedLogs();
       
-      console.log('✅ Base LogStore initialized successfully');
+      // console.log('✅ Base LogStore initialized successfully');
     } catch (error) {
       console.error('❌ Failed to initialize Base LogStore:', error);
       throw error;
@@ -88,7 +88,7 @@ export class BaseLogStore extends EventEmitter {
     
     // Skip excluded routes
     if (shouldExclude) {
-      console.log(`🚫 [Route Filter] Skipping log: ${logEntry.method} ${url} (excluded route)`);
+      // console.log(`🚫 [Route Filter] Skipping log: ${logEntry.method} ${url} (excluded route)`);
       return; // Don't log these routes
     }
 
@@ -96,7 +96,7 @@ export class BaseLogStore extends EventEmitter {
     if (this.config.enableSampling && Math.random() > this.config.samplingRate) {
       // Log sampling activity occasionally (1% of skipped logs to avoid spam)
       if (Math.random() < 0.01) {
-        console.log(`📊 [Sampling] Skipped log: ${logEntry.method} ${logEntry.url} (${(this.config.samplingRate * 100).toFixed(0)}% sampling active)`);
+        // console.log(`📊 [Sampling] Skipped log: ${logEntry.method} ${logEntry.url} (${(this.config.samplingRate * 100).toFixed(0)}% sampling active)`);
       }
       return; // Skip this log
     }
@@ -158,7 +158,7 @@ export class BaseLogStore extends EventEmitter {
     const cleanedArchive = originalArchiveLength - this.archivedLogs.length;
     
     if (cleanedMemory > 0 || cleanedArchive > 0) {
-      console.log(`🧹 [Cleanup] Removed ${cleanedMemory} memory logs and ${cleanedArchive} archived logs (excluded routes)`);
+      // console.log(`🧹 [Cleanup] Removed ${cleanedMemory} memory logs and ${cleanedArchive} archived logs (excluded routes)`);
     }
   }
 
@@ -533,7 +533,7 @@ export class BaseLogStore extends EventEmitter {
    * Shutdown (base implementation)
    */
   async shutdown() {
-    console.log('🛑 Base LogStore shutting down...');
+    // console.log('🛑 Base LogStore shutting down...');
     this.emit('shutdown');
   }
 

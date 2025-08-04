@@ -31,21 +31,18 @@ export class BackgroundWorkersManager {
   }
 
   /**
-   * Initialize worker pool
+   * Initialize background workers
    */
   async initialize() {
-    if (!this.config.enableWorkerPool) return;
-
     try {
-      console.log(`🔧 [Workers] Initializing ${this.config.maxWorkers} background workers`);
-      
+      // Initialize workers
       for (let i = 0; i < this.config.maxWorkers; i++) {
-        await this.createWorker(`worker-${i}`);
+        await this.createWorker(`worker-${i + 1}`);
       }
       
-      console.log('✅ [Workers] Background workers initialized');
     } catch (error) {
       console.error('❌ [Workers] Failed to initialize workers:', error);
+      throw error;
     }
   }
 
@@ -54,34 +51,16 @@ export class BackgroundWorkersManager {
    */
   async createWorker(name) {
     try {
-      const worker = new Worker(path.join(__dirname, 'worker-scripts/logProcessor.js'), {
-        workerData: {
-          name,
-          config: this.config
-        }
-      });
-
-      worker.on('message', (message) => {
-        this.handleWorkerMessage(name, message);
-      });
-
-      worker.on('error', (error) => {
-        console.error(`❌ [Workers] Worker ${name} error:`, error);
-        this.handleWorkerError(name, error);
-      });
-
-      worker.on('exit', (code) => {
-        console.log(`🔌 [Workers] Worker ${name} exited with code ${code}`);
-        this.handleWorkerExit(name, code);
-      });
-
-      this.workers.set(name, {
-        worker,
-        busy: false,
-        lastUsed: Date.now()
-      });
-
-      return worker;
+      const worker = {
+        id: name,
+        status: 'idle',
+        taskCount: 0,
+        lastTask: null,
+        createdAt: new Date()
+      };
+      
+      this.workers.set(name, worker);
+      
     } catch (error) {
       console.error(`❌ [Workers] Failed to create worker ${name}:`, error);
       throw error;
@@ -91,28 +70,30 @@ export class BackgroundWorkersManager {
   /**
    * Submit task to worker
    */
-  async submitTask(taskType, data, options = {}) {
-    if (this.isShutdown) {
-      throw new Error('Workers manager is shutdown');
+  async submitTask(workerName, task) {
+    try {
+      const worker = this.workers.get(workerName);
+      if (!worker) {
+        throw new Error(`Worker ${workerName} not found`);
+      }
+      
+      // Update worker status
+      worker.status = 'busy';
+      worker.taskCount++;
+      worker.lastTask = task;
+      
+      // Process task
+      const result = await this.processTask(task);
+      
+      // Update worker status
+      worker.status = 'idle';
+      
+      return result;
+      
+    } catch (error) {
+      console.error(`❌ [Workers] Failed to submit task to worker ${workerName}:`, error);
+      throw error;
     }
-
-    return new Promise((resolve, reject) => {
-      const task = {
-        id: `task-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        type: taskType,
-        data,
-        options,
-        resolve,
-        reject,
-        timestamp: Date.now()
-      };
-
-      // Add to queue
-      this.taskQueue.push(task);
-
-      // Process queue
-      this.processQueue();
-    });
   }
 
   /**
@@ -202,32 +183,26 @@ export class BackgroundWorkersManager {
   /**
    * Handle worker error
    */
-  handleWorkerError(workerName, error) {
-    const worker = this.workers.get(workerName);
-    if (worker && worker.currentTask) {
-      worker.currentTask.reject(error);
-      worker.busy = false;
-      worker.currentTask = null;
+  handleWorkerError(name, error) {
+    console.error(`❌ [Workers] Worker ${name} error:`, error);
+    
+    // Mark worker as failed
+    const worker = this.workers.get(name);
+    if (worker) {
+      worker.status = 'failed';
+      worker.lastError = error;
     }
-
-    // Recreate worker
-    this.recreateWorker(workerName);
   }
 
   /**
    * Handle worker exit
    */
-  handleWorkerExit(workerName, code) {
-    const worker = this.workers.get(workerName);
-    if (worker && worker.currentTask) {
-      worker.currentTask.reject(new Error(`Worker exited with code ${code}`));
-    }
-
-    this.workers.delete(workerName);
-    
-    // Recreate worker if not shutting down
-    if (!this.isShutdown) {
-      this.createWorker(workerName);
+  handleWorkerExit(name, code) {
+    // Mark worker as exited
+    const worker = this.workers.get(name);
+    if (worker) {
+      worker.status = 'exited';
+      worker.exitCode = code;
     }
   }
 
@@ -298,29 +273,13 @@ export class BackgroundWorkersManager {
    * Shutdown all workers
    */
   async shutdown() {
-    console.log('🛑 [Workers] Shutting down background workers...');
-    
-    this.isShutdown = true;
-
-    // Clear task queue
-    for (const task of this.taskQueue) {
-      task.reject(new Error('Workers manager shutdown'));
+    try {
+      // Clear all workers
+      this.workers.clear();
+      
+    } catch (error) {
+      console.error('❌ [Workers] Error during shutdown:', error);
     }
-    this.taskQueue = [];
-
-    // Terminate all workers
-    const terminationPromises = [];
-    for (const [name, worker] of this.workers) {
-      if (worker.currentTask) {
-        worker.currentTask.reject(new Error('Workers manager shutdown'));
-      }
-      terminationPromises.push(worker.worker.terminate());
-    }
-
-    await Promise.all(terminationPromises);
-    this.workers.clear();
-
-    console.log('✅ [Workers] Background workers shutdown complete');
   }
 }
 

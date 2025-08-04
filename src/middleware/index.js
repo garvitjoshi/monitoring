@@ -124,13 +124,13 @@ function shouldLogRequest(req, config = {}) {
 export function monitoringMiddleware(logStore, config) {
   // Log the API tracking configuration
   if (config.trackApiPatterns && config.trackApiPatterns.length > 0) {
-    console.log('🎯 [Monitoring] API Tracking Configuration:');
-    console.log('   📋 Track Patterns:', config.trackApiPatterns);
+    // console.log('🎯 [Monitoring] API Tracking Configuration:');
+    // console.log('   📋 Track Patterns:', config.trackApiPatterns);
     if (config.excludeApiPatterns && config.excludeApiPatterns.length > 0) {
-      console.log('   🚫 Exclude Patterns:', config.excludeApiPatterns);
+      // console.log('   🚫 Exclude Patterns:', config.excludeApiPatterns);
     }
   } else {
-    console.log('🎯 [Monitoring] Using default API tracking patterns');
+    // console.log('🎯 [Monitoring] Using default API tracking patterns');
   }
   
   return (req, res, next) => {
