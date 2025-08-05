@@ -47,36 +47,31 @@ function shouldLogRequest(req, config = {}) {
     return false;
   }
   
-  // If trackApiPatterns is configured, only log those patterns
-  if (config.trackApiPatterns && config.trackApiPatterns.length > 0) {
-    const shouldTrack = config.trackApiPatterns.some(pattern => {
-      // Convert string pattern to regex if it contains regex syntax
-      if (pattern.includes('.*') || pattern.includes('.*')) {
-        const regex = new RegExp(pattern);
-        return regex.test(path);
-      }
-      // Simple string matching
-      return path.startsWith(pattern);
-    });
-    
-    if (!shouldTrack) {
-      return false;
-    }
-  }
+  // Track all APIs by default, unless excluded
+  console.log('🔍 [Middleware] Checking path:', path);
   
   // If excludeApiPatterns is configured, exclude those patterns
   if (config.excludeApiPatterns && config.excludeApiPatterns.length > 0) {
+    console.log('🔍 [Middleware] Exclude patterns:', config.excludeApiPatterns);
+    
     const shouldExclude = config.excludeApiPatterns.some(pattern => {
       // Convert string pattern to regex if it contains regex syntax
       if (pattern.includes('.*') || pattern.includes('.*')) {
         const regex = new RegExp(pattern);
-        return regex.test(path);
+        const matches = regex.test(path);
+        console.log('🔍 [Middleware] Exclude regex pattern:', pattern, 'matches:', matches);
+        return matches;
       }
       // Simple string matching
-      return path.startsWith(pattern);
+      const matches = path.startsWith(pattern);
+      console.log('🔍 [Middleware] Exclude string pattern:', pattern, 'matches:', matches);
+      return matches;
     });
     
+    console.log('🔍 [Middleware] Should exclude:', shouldExclude);
+    
     if (shouldExclude) {
+      console.log('🔍 [Middleware] Skipping request - in exclude patterns');
       return false;
     }
   }
@@ -122,15 +117,18 @@ function shouldLogRequest(req, config = {}) {
  * Monitoring middleware that captures request/response data
  */
 export function monitoringMiddleware(logStore, config) {
+  console.log('🔍 [Middleware] FUNCTION CALLED!');
   // Log the API tracking configuration
-  if (config.trackApiPatterns && config.trackApiPatterns.length > 0) {
-    // console.log('🎯 [Monitoring] API Tracking Configuration:');
-    // console.log('   📋 Track Patterns:', config.trackApiPatterns);
-    if (config.excludeApiPatterns && config.excludeApiPatterns.length > 0) {
-      // console.log('   🚫 Exclude Patterns:', config.excludeApiPatterns);
-    }
+  console.log('🔍 [Middleware] Initializing with config:', {
+    excludeApiPatterns: config.excludeApiPatterns,
+    hasLogStore: !!logStore
+  });
+  
+  if (config.excludeApiPatterns && config.excludeApiPatterns.length > 0) {
+    console.log('🎯 [Monitoring] API Exclusion Configuration:');
+    console.log('   🚫 Exclude Patterns:', config.excludeApiPatterns);
   } else {
-    // console.log('🎯 [Monitoring] Using default API tracking patterns');
+    console.log('🎯 [Monitoring] Tracking all APIs (no exclusions)');
   }
   
   return (req, res, next) => {

@@ -143,31 +143,9 @@ export class PersistentLogStore extends EventEmitter {
       const { type, url, database: dbName } = this.config.database;
 
       if (type === 'mongodb') {
-        const { MongoClient } = await import('mongodb');
-        
-        console.log('🍃 Connecting to MongoDB for monitoring...');
-        this.mongoClient = new MongoClient(url);
-        await this.mongoClient.connect();
-        
-        this.mongoDB = this.mongoClient.db(dbName);
-        this.mongoCollection = this.mongoDB.collection('logs');
-        
-        // Create indexes for performance
-        await this.mongoCollection.createIndex({ timestamp: -1 });
-        await this.mongoCollection.createIndex({ instanceId: 1, timestamp: -1 });
-        await this.mongoCollection.createIndex({ method: 1, statusCode: 1 });
-        await this.mongoCollection.createIndex({ url: 1 });
-        
-        // Create TTL index for automatic cleanup (30 days)
-        await this.mongoCollection.createIndex(
-          { timestamp: 1 }, 
-          { expireAfterSeconds: 30 * 24 * 60 * 60 }
-        );
-        
-        console.log(`✅ MongoDB monitoring persistence initialized: ${dbName}`);
-        
-        // Load recent logs from MongoDB on startup
-        await this.loadFromMongoDB();
+        console.log('🍃 MongoDB database type specified, but Mongoose connection required');
+        console.log('⚠️ Please provide mongooseConnection in monitoring configuration');
+        console.warn(`⚠️ Database storage disabled - Mongoose connection required`);
         
       } else {
         console.warn(`⚠️ Unsupported database type: ${type}`);

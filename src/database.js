@@ -1,25 +1,57 @@
 /**
- * Self-contained database configuration for monitoring system
- * This makes the monitoring system completely independent
+ * Mongoose-based database configuration for monitoring system
+ * This makes the monitoring system use Mongoose instead of native MongoDB driver
  */
 
-import { MongoClient } from 'mongodb';
+import mongoose from 'mongoose';
 import { getMonitoringConfig } from './config.js';
 
 /**
- * MongoDB connection for monitoring using native driver
+ * Mongoose connection for monitoring
  */
 class MonitoringDatabase {
   constructor() {
-    this.client = null;
-    this.db = null;
+    this.connection = null;
     this.isConnected = false;
     this.connectionString = getMonitoringConfig().mongodbUrl;
     this.databaseName = getMonitoringConfig().dbName;
   }
 
   /**
-   * Connect to MongoDB for monitoring
+   * Set an existing Mongoose connection
+   */
+  setConnection(existingConnection) {
+    console.log('🔍 [Database] setConnection called with:', {
+      hasConnection: !!existingConnection,
+      hasConnectionProperty: !!(existingConnection && existingConnection.connection),
+      connectionType: existingConnection ? typeof existingConnection : 'undefined',
+      connectionKeys: existingConnection ? Object.keys(existingConnection) : []
+    });
+    
+    // Handle both old and new Mongoose connection structures
+    if (existingConnection) {
+      // New Mongoose structure: connection is the connection itself
+      if (existingConnection.connection && existingConnection.connection.db) {
+        this.connection = existingConnection;
+        this.isConnected = true;
+        console.log('✅ Using existing Mongoose connection for monitoring (new structure)');
+        return true;
+      }
+      // Direct connection object
+      else if (existingConnection.db) {
+        this.connection = existingConnection;
+        this.isConnected = true;
+        console.log('✅ Using existing Mongoose connection for monitoring (direct)');
+        return true;
+      }
+    }
+    
+    console.log('❌ [Database] setConnection failed - invalid connection object');
+    return false;
+  }
+
+  /**
+   * Connect to MongoDB using Mongoose
    */
   async connect() {
     try {
@@ -28,7 +60,7 @@ class MonitoringDatabase {
         return false;
       }
 
-      console.log('🍃 Connecting to MongoDB for monitoring...');
+      console.log('🍃 Connecting to MongoDB using Mongoose...');
       
       // Parse connection string to get database name
       let dbName = this.databaseName;
@@ -40,8 +72,10 @@ class MonitoringDatabase {
         }
       }
 
-      // Create MongoDB client with connection pooling
-      this.client = new MongoClient(this.connectionString, {
+      // Connect using Mongoose
+      this.connection = await mongoose.connect(this.connectionString, {
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
         maxPoolSize: 10,
         minPoolSize: 2,
         maxIdleTimeMS: 30000,
@@ -49,14 +83,11 @@ class MonitoringDatabase {
         socketTimeoutMS: 45000,
       });
 
-      // Connect to database
-      await this.client.connect();
-      this.db = this.client.db(dbName);
       this.isConnected = true;
       
-      console.log('✅ MongoDB connected successfully');
+      console.log('✅ MongoDB connected successfully via Mongoose');
       console.log(`🔗 Database: ${dbName}`);
-      console.log(`🌐 Host: ${this.client.topology?.s?.options?.hosts?.[0] || 'unknown'}`);
+      console.log(`🌐 Host: ${this.connection.connection.host}`);
       
       return true;
       
@@ -72,10 +103,10 @@ class MonitoringDatabase {
    */
   async disconnect() {
     try {
-      if (this.client) {
-        await this.client.close();
+      if (this.connection) {
+        await mongoose.disconnect();
         this.isConnected = false;
-        this.db = null;
+        this.connection = null;
         console.log('✅ MongoDB disconnected');
       }
     } catch (error) {
@@ -90,8 +121,8 @@ class MonitoringDatabase {
     return {
       connected: this.isConnected,
       database: this.databaseName,
-      host: this.client?.topology?.s?.options?.hosts?.[0] || 'unknown',
-      port: this.client?.topology?.s?.options?.port || 'unknown'
+      host: this.connection?.connection?.host || 'unknown',
+      port: this.connection?.connection?.port || 'unknown'
     };
   }
 
@@ -99,31 +130,38 @@ class MonitoringDatabase {
    * Get database instance for use in other parts of monitoring
    */
   getDatabase() {
-    return this.db;
+    return this.connection?.connection?.db;
   }
 
   /**
-   * Get client instance
+   * Get client instance (Mongoose connection)
    */
   getClient() {
-    return this.client;
+    return this.connection?.connection?.db;
+  }
+
+  /**
+   * Get Mongoose connection
+   */
+  getConnection() {
+    return this.connection;
   }
 
   /**
    * Check if database is available
    */
   isAvailable() {
-    return this.isConnected && this.db !== null;
+    return this.isConnected && this.connection !== null;
   }
 
   /**
    * Get collection
    */
   getCollection(collectionName) {
-    if (!this.db) {
+    if (!this.connection?.connection?.db) {
       throw new Error('Database not connected');
     }
-    return this.db.collection(collectionName);
+    return this.connection.connection.db.collection(collectionName);
   }
 }
 

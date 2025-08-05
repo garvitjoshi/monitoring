@@ -214,18 +214,9 @@ export class DatabaseLogStore extends PersistentLogStore {
 
   async initializeMongoDB() {
     try {
-      const { MongoClient } = await import('mongodb');
-      this.db = new MongoClient(this.dbConfig.url);
-      await this.db.connect();
-      
-      this.logsCollection = this.db.db(this.dbConfig.database).collection('monitoring_logs');
-      this.metricsCollection = this.db.db(this.dbConfig.database).collection('monitoring_metrics');
-      
-      // Create indexes for performance
-      await this.logsCollection.createIndex({ timestamp: -1 });
-      await this.logsCollection.createIndex({ instanceId: 1, timestamp: -1 });
-      
-      console.log('📊 MongoDB persistence initialized');
+      console.log('🍃 MongoDB database type specified, but Mongoose connection required');
+      console.log('⚠️ Please provide mongooseConnection in monitoring configuration');
+      console.warn('⚠️ Database storage disabled - Mongoose connection required');
     } catch (error) {
       console.warn('⚠️ MongoDB not available, falling back to file persistence');
     }

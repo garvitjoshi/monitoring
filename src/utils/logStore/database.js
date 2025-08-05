@@ -1,4 +1,3 @@
-import { MongoClient } from 'mongodb';
 import { PersistentLogStore } from './persistence.js';
 import monitoringDatabase from '../../database.js';
 
@@ -15,6 +14,20 @@ export class DatabaseLogStore extends PersistentLogStore {
   constructor(options = {}) {
     super(options);
     
+    console.log('🔍 [DatabaseLogStore] Constructor called with options:', {
+      hasDatabase: !!options.database,
+      databaseType: options.database?.type,
+      databaseCollection: options.database?.collection,
+      hasMongooseConnection: !!options.database?.mongooseConnection
+    });
+    
+    console.log('🔍 [DatabaseLogStore] Config after super():', {
+      hasConfig: !!this.config,
+      hasConfigDatabase: !!this.config?.database,
+      configDatabaseType: this.config?.database?.type,
+      configDatabaseCollection: this.config?.database?.collection
+    });
+    
     // Database connection - use shared connection
     this.client = null;
     this.db = null;
@@ -25,7 +38,24 @@ export class DatabaseLogStore extends PersistentLogStore {
     // Connection settings
     this.connectionString = this.config.database?.url || 'mongodb://localhost:27017';
     this.databaseName = this.config.database?.database || 'monitoring';
-    this.collectionName = this.config.database?.collection || 'logs';
+    this.collectionName = this.config.database?.collection || 'monitoring_logs';
+    
+    // Database options
+    this.dbOptions = this.config.database?.options || {
+      enableIndexes: true,
+      enableTTL: true,
+      ttlDays: 30,
+      maxLogsPerCollection: 100000,
+      compression: true,
+      trackPerformance: true,
+      trackErrors: true,
+      trackUserAgents: true,
+      trackIPAddresses: true,
+      batchSize: 100,
+      flushInterval: 15000,
+      archiveOldLogs: true,
+      retentionDays: 90
+    };
     
     // Initialize database connection asynchronously
     this.initializeDatabase().catch(error => {
@@ -37,39 +67,65 @@ export class DatabaseLogStore extends PersistentLogStore {
    * Initialize database connection
    */
   async initializeDatabase() {
+    console.log('🗄️ [Database] Initializing database...');
+    console.log('🗄️ [Database] Config:', {
+      type: this.config.database?.type,
+      database: this.config.database?.database,
+      collection: this.config.database?.collection,
+      mongooseConnection: this.config.database?.mongooseConnection ? 'provided' : 'not provided'
+    });
+    
     if (!this.config.database || this.connectionFailed) {
       console.log('🗄️ [Database] Database storage disabled or connection failed');
       return;
     }
 
     if (this.connectionAttempted) {
+      console.log('🗄️ [Database] Already attempted initialization');
       return; // Already attempted
     }
 
     this.connectionAttempted = true;
 
     try {
-      // Try to use shared database connection first
-      if (monitoringDatabase.isAvailable()) {
+      // Check if Mongoose connection is provided (preferred)
+      if (this.config.mongooseConnection || this.config.database?.mongooseConnection) {
+        const mongooseConnection = this.config.mongooseConnection || this.config.database.mongooseConnection;
+        console.log('🗄️ [Database] Using provided Mongoose connection...');
+        
+        // Handle different Mongoose connection structures
+        if (mongooseConnection.connection && mongooseConnection.connection.db) {
+          this.client = mongooseConnection.connection.db;
+          this.db = mongooseConnection.connection.db;
+        } else if (mongooseConnection.db) {
+          this.client = mongooseConnection.db;
+          this.db = mongooseConnection.db;
+        } else {
+          console.log('❌ [Database] Invalid Mongoose connection structure');
+          this.connectionFailed = true;
+          return;
+        }
+        
+        // Ensure collection exists by creating it if it doesn't
+        await this.ensureCollectionExists();
+        
+        console.log(`🗄️ [Database] Using shared Mongoose connection - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
+      }
+      // Try to use shared database connection second
+      else if (monitoringDatabase.isAvailable()) {
         this.client = monitoringDatabase.getClient();
         this.db = monitoringDatabase.getDatabase();
-        this.collection = this.db.collection(this.collectionName);
-        console.log(`🗄️ [Database] Using shared MongoDB connection - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
-      } else {
-        // Fallback to creating own connection
-        console.log('🗄️ [Database] Creating dedicated MongoDB connection...');
-        this.client = new MongoClient(this.connectionString, {
-          maxPoolSize: 10,
-          minPoolSize: 2,
-          maxIdleTimeMS: 30000,
-          serverSelectionTimeoutMS: 5000,
-          socketTimeoutMS: 45000,
-        });
         
-        await this.client.connect();
-        this.db = this.client.db(this.databaseName);
-        this.collection = this.db.collection(this.collectionName);
-        console.log(`🗄️ [Database] Created dedicated MongoDB connection - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
+        // Ensure collection exists by creating it if it doesn't
+        await this.ensureCollectionExists();
+        
+        console.log(`🗄️ [Database] Using shared Mongoose connection - Database: ${this.databaseName}, Collection: ${this.collectionName}`);
+      } 
+      // No fallback - Mongoose connection required
+      else {
+        console.log('⚠️ [Database] No Mongoose connection available. Database storage disabled.');
+        this.connectionFailed = true;
+        return;
       }
       
       // Create indexes for better performance
@@ -85,6 +141,37 @@ export class DatabaseLogStore extends PersistentLogStore {
       this.client = null;
       this.db = null;
       this.collection = null;
+    }
+  }
+
+  /**
+   * Ensure collection exists by creating it if it doesn't
+   */
+  async ensureCollectionExists() {
+    try {
+      console.log(`🗄️ [Database] Ensuring collection exists: ${this.collectionName}`);
+      console.log(`🗄️ [Database] Database: ${this.databaseName}`);
+      
+      // Check if collection exists
+      const collections = await this.db.listCollections({ name: this.collectionName }).toArray();
+      console.log(`🗄️ [Database] Found collections:`, collections.map(c => c.name));
+      
+      if (collections.length === 0) {
+        // Collection doesn't exist, create it
+        console.log(`🗄️ [Database] Creating collection: ${this.collectionName}`);
+        await this.db.createCollection(this.collectionName);
+        console.log(`✅ Collection created: ${this.collectionName}`);
+      } else {
+        console.log(`✅ Collection exists: ${this.collectionName}`);
+      }
+      
+      // Set the collection reference
+      this.collection = this.db.collection(this.collectionName);
+      console.log(`✅ Collection reference set: ${this.collectionName}`);
+      
+    } catch (error) {
+      console.error(`❌ Failed to ensure collection exists: ${this.collectionName}`, error);
+      throw error;
     }
   }
 
@@ -121,11 +208,13 @@ export class DatabaseLogStore extends PersistentLogStore {
    * Create database indexes for better performance
    */
   async createIndexes() {
-    if (!this.collection) {
+    if (!this.collection || !this.dbOptions?.enableIndexes) {
       return;
     }
 
     try {
+      console.log('🔧 Creating database indexes...');
+      
       // Create compound index for common queries
       await this.collection.createIndex({
         timestamp: -1,
@@ -157,7 +246,26 @@ export class DatabaseLogStore extends PersistentLogStore {
         path: 'text'
       });
       
-      console.log('🗄️ [Database] Indexes created successfully');
+      // Create index for IP address queries (if enabled)
+      if (this.dbOptions?.trackIPAddresses) {
+        await this.collection.createIndex({ ip: 1 });
+      }
+      
+      // Create index for user agent queries (if enabled)
+      if (this.dbOptions?.trackUserAgents) {
+        await this.collection.createIndex({ userAgent: 1 });
+      }
+      
+      // Create TTL index for automatic cleanup (if enabled)
+      if (this.dbOptions?.enableTTL) {
+        await this.collection.createIndex(
+          { timestamp: 1 }, 
+          { expireAfterSeconds: (this.dbOptions.ttlDays || 30) * 24 * 60 * 60 }
+        );
+        console.log(`⏰ TTL index created for ${this.dbOptions.ttlDays || 30} days`);
+      }
+      
+      console.log('✅ Database indexes created successfully');
       
     } catch (error) {
       console.error('❌ Failed to create database indexes:', error);
@@ -498,9 +606,12 @@ export class DatabaseLogStore extends PersistentLogStore {
   async shutdown() {
     console.log('🛑 Database LogStore shutting down...');
     
-    // Close database connection
-    if (this.client) {
+    // Close database connection if it's a MongoClient
+    if (this.client && this.client.close && typeof this.client.close === 'function') {
       await this.client.close();
+    } else if (this.client) {
+      // For Db objects from Mongoose, we don't need to close them
+      console.log('✅ Database connection managed by Mongoose (no need to close)');
     }
     
     // Call parent shutdown

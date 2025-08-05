@@ -65,7 +65,12 @@
     "status": "echo '📦 Package Status:' && echo '  - Built: ' && ls -la dist/ 2>/dev/null && echo '  - Linked: ' && npm ls -g --depth=0 | grep monitoring || echo '    Not linked'",
     "dev:workflow": "node scripts/dev-workflow.js",
     "dev:enhanced": "node scripts/dev-enhanced.js",
-    "dev:auto": "npm run dev:enhanced"
+    "dev:auto": "npm run dev:enhanced",
+    "dev:hot": "node scripts/dev-hot.js",
+    "dev:simple": "node scripts/dev-simple.js",
+    "dev:server": "node scripts/dev-server.js",
+    "dev:full": "npm run dev:server",
+    "setup:dev": "node scripts/setup-dev.js"
   },
   "keywords": [
     "monitoring",
@@ -99,7 +104,7 @@
     "helmet": "^7.0.0",
     "ioredis": "^5.7.0",
     "lodash": "^4.17.21",
-    "mongodb": "^6.0.0",
+    "mongoose": "^7.5.0",
     "redis": "^5.7.0",
     "uuid": "^9.0.0",
     "ws": "^8.0.0"

@@ -14,7 +14,19 @@ import { MetricsLogStore } from './metrics.js';
  */
 export class LogStore extends MetricsLogStore {
   constructor(options = {}) {
-    super();
+    super(options);
+    
+    console.log('🔍 [LogStore] Creating LogStore with options:', {
+      database: options.database ? {
+        type: options.database.type,
+        database: options.database.database,
+        collection: options.database.collection,
+        mongooseConnection: options.database.mongooseConnection ? 'provided' : 'not provided'
+      } : 'not provided',
+      enablePersistence: options.enablePersistence,
+      enableDistributed: options.enableDistributed,
+      instanceId: options.instanceId
+    });
     
     this.config = {
       maxMemoryLogs: options.maxMemoryLogs || 1000,
@@ -41,6 +53,15 @@ export class LogStore extends MetricsLogStore {
       forceMongoDBOnly: options.forceMongoDBOnly || false,
       ...options
     };
+    
+    console.log('🔍 [LogStore] Config after spreading options:', {
+      database: this.config.database ? {
+        type: this.config.database.type,
+        database: this.config.database.database,
+        collection: this.config.database.collection,
+        mongooseConnection: this.config.database.mongooseConnection ? 'provided' : 'not provided'
+      } : 'not provided'
+    });
     
     // Initialize the complete system
     this.initializeComplete();
@@ -73,7 +94,13 @@ export class LogStore extends MetricsLogStore {
   async waitForInitialization() {
     // Wait for database connection if enabled
     if (this.config.database && this.client) {
-      await this.client.connect();
+      // Check if client is a MongoClient (needs connect) or Db (already connected)
+      if (this.client.connect && typeof this.client.connect === 'function') {
+        await this.client.connect();
+      } else {
+        // Already connected (Db object from Mongoose)
+        console.log('✅ Database already connected via Mongoose');
+      }
     }
     
     // Wait for file system operations if persistence is enabled

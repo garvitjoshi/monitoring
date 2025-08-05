@@ -89,6 +89,159 @@ export default function setupRoutes(logStore, cluster = null) {
     });
   });
 
+  // Database connections endpoint
+  router.get('/database-connections', (req, res) => {
+    try {
+      // Try to get mongoose connection from different possible locations
+      let mongooseConnection = logStore?.config?.database?.mongooseConnection;
+      
+      // If not found in config, try to get from the database client
+      if (!mongooseConnection && logStore?.client) {
+        // The client might be the mongoose connection itself
+        if (logStore.client.readyState !== undefined) {
+          mongooseConnection = logStore.client;
+        }
+      }
+      
+      // If still not found, try to get from the database connection
+      if (!mongooseConnection && logStore?.db) {
+        if (logStore.db.readyState !== undefined) {
+          mongooseConnection = logStore.db;
+        }
+      }
+      
+      console.log('🔍 Database connections endpoint - mongooseConnection found:', !!mongooseConnection);
+      
+      if (!mongooseConnection) {
+        return res.json({
+          status: 'no_connection',
+          message: 'No Mongoose connection available',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      // Get connection pool information with better error handling
+      let poolStats;
+      
+      // Check if we have a valid connection with database access
+      const hasDbAccess = mongooseConnection.db && mongooseConnection.readyState === 1;
+      
+      console.log('🔍 Pool stats - hasDbAccess:', hasDbAccess, 'readyState:', mongooseConnection.readyState);
+      
+      if (hasDbAccess) {
+        try {
+          poolStats = mongooseConnection.db.admin().command({ serverStatus: 1 })
+            .then(stats => {
+              console.log('✅ Got MongoDB server status:', {
+                connections: stats.connections,
+                pool: stats.connections
+              });
+              return {
+                connections: {
+                  current: stats.connections?.current || 0,
+                  available: stats.connections?.available || 0,
+                  pending: stats.connections?.pending || 0,
+                  total: stats.connections?.total || 0
+                },
+                pool: {
+                  active: stats.connections?.active || 0,
+                  idle: stats.connections?.idle || 0,
+                  total: stats.connections?.total || 0
+                }
+              };
+            })
+            .catch((error) => {
+              console.error('Failed to get MongoDB server status:', error);
+              // Fallback to basic connection info
+              return {
+                connections: {
+                  current: mongooseConnection.readyState === 1 ? 1 : 0,
+                  available: mongooseConnection.readyState === 1 ? 1 : 0,
+                  pending: 0,
+                  total: 1
+                },
+                pool: {
+                  active: mongooseConnection.readyState === 1 ? 1 : 0,
+                  idle: 0,
+                  total: 1
+                }
+              };
+            });
+        } catch (error) {
+          console.error('Error accessing MongoDB admin:', error);
+          poolStats = Promise.resolve({
+            connections: {
+              current: mongooseConnection.readyState === 1 ? 1 : 0,
+              available: mongooseConnection.readyState === 1 ? 1 : 0,
+              pending: 0,
+              total: 1
+            },
+            pool: {
+              active: mongooseConnection.readyState === 1 ? 1 : 0,
+              idle: 0,
+              total: 1
+            }
+          });
+        }
+      } else {
+        // Connection not ready, provide basic info
+        console.log('⚠️ Connection not ready for pool stats, providing basic info');
+        poolStats = Promise.resolve({
+          connections: {
+            current: mongooseConnection.readyState === 1 ? 1 : 0,
+            available: mongooseConnection.readyState === 1 ? 1 : 0,
+            pending: 0,
+            total: 1
+          },
+          pool: {
+            active: mongooseConnection.readyState === 1 ? 1 : 0,
+            idle: 0,
+            total: 1
+          }
+        });
+      }
+      
+      // Get connection state with better error handling
+      const connectionState = {
+        readyState: mongooseConnection.readyState,
+        state: mongooseConnection.readyState === 1 ? 'connected' : 
+               mongooseConnection.readyState === 0 ? 'disconnected' : 
+               mongooseConnection.readyState === 2 ? 'connecting' : 'disconnecting',
+        host: mongooseConnection.host || 'unknown',
+        port: mongooseConnection.port || 'unknown',
+        name: mongooseConnection.name || 'unknown'
+      };
+
+      // Add connection details for debugging
+      console.log('🔍 Database connection state:', {
+        readyState: mongooseConnection.readyState,
+        hasDb: !!mongooseConnection.db,
+        host: mongooseConnection.host,
+        name: mongooseConnection.name
+      });
+      
+      Promise.resolve(poolStats).then(stats => {
+        res.json({
+          status: 'success',
+          timestamp: new Date().toISOString(),
+          connection: connectionState,
+          pool: stats,
+          monitoring: {
+            collection: logStore?.config?.database?.collection || 'monitoring_logs',
+            database: logStore?.config?.database?.database || 'unknown'
+          }
+        });
+      });
+      
+    } catch (error) {
+      res.status(500).json({ 
+        error: 'Failed to fetch database connections', 
+        message: error.message,
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
   // Configuration endpoint for frontend
   router.get('/config', (req, res) => {
     try {

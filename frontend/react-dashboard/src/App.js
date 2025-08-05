@@ -7,6 +7,9 @@ import SystemStatus from './components/SystemStatus';
 import LogDetailModal from './components/LogDetailModal';
 import TerminalLogs from './components/TerminalLogs';
 import EnhancedDashboard from './components/EnhancedDashboard';
+import DatabaseConnections from './components/DatabaseConnections';
+import StatusCardsRow from './components/StatusCardsRow';
+import SystemLogs from './components/SystemLogs';
 
 import UnifiedHeader from './components/UnifiedHeader';
 import { monitoringApi } from './utils/api';
@@ -297,6 +300,22 @@ function App() {
 
           <div className="dashboard-content">
             <div className="main-content">
+              {/* Status Cards Row - positioned just above Application Logs */}
+              <StatusCardsRow 
+                metrics={metrics}
+                selectedInstance={selectedInstance}
+                currentInstance={currentInstance}
+                isLevel3Monitoring={isLevel3Monitoring}
+              />
+              
+              {/* Enhanced System Logs - showing process ID and system information prominently */}
+              <SystemLogs 
+                metrics={metrics}
+                selectedInstance={selectedInstance}
+                currentInstance={currentInstance}
+                isLevel3Monitoring={isLevel3Monitoring}
+              />
+              
               <LogViewer 
                 initialLogs={logs}
                 onRefresh={fetchData}
@@ -316,12 +335,6 @@ function App() {
             </div>
             
             <div className="sidebar">
-              <SystemStatus 
-                metrics={metrics} 
-                selectedInstance={selectedInstance}
-                currentInstance={currentInstance}
-                isLevel3Monitoring={isLevel3Monitoring}
-              />
               <PrometheusMetrics 
                 metrics={metrics} 
                 selectedInstance={selectedInstance}

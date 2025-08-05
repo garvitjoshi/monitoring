@@ -63,6 +63,11 @@ const __dirname = path.dirname(__filename);
  */
 class MonitoringService {
   constructor(options = {}) {
+    console.log('🔍 [Monitoring] Constructor called with options:', {
+      excludeApiPatterns: options.excludeApiPatterns,
+      projectName: options.projectName
+    });
+    
     // Use injected config or fall back to default
     const injectedConfig = options.config || getMonitoringConfig();
     
@@ -79,10 +84,15 @@ class MonitoringService {
       instanceIsolation: options.instanceIsolation !== undefined ? options.instanceIsolation : false,
       level: options.level || null, // Add level to config
       forceMongoDBOnly: options.forceMongoDBOnly || false, // Add forceMongoDBOnly to config
-      // API tracking configuration
-      trackApiPatterns: options.trackApiPatterns || null,
-      excludeApiPatterns: options.excludeApiPatterns || null
+      // API tracking configuration - track all by default, exclude specific patterns
+      excludeApiPatterns: options.excludeApiPatterns || null,
+      // Mongoose connection for shared database usage
+      mongooseConnection: options.mongooseConnection || null
     };
+    
+    console.log('🔍 [Monitoring] Config after setup:', {
+      excludeApiPatterns: this.config.excludeApiPatterns
+    });
     
     this.router = express.Router();
     this.logStore = null;
@@ -95,59 +105,69 @@ class MonitoringService {
     this.startTime = new Date().toISOString();
     this.instanceId = injectedConfig.instanceId || `${this.config.projectName}-${Math.random().toString(36).substr(2, 9)}`;
     
-    // Phase 1: Initialize optimization modules
-    this.memoryManager = new MemoryManager({
-      heapThreshold: 0.8,
-      adaptiveSampling: true,
-      leakDetection: true,
-      ...options.memory
-    });
-    
-    this.performanceOptimizer = new PerformanceOptimizer({
-      enableCache: true,
-      batchSize: 100,
-      slowQueryThreshold: 1000,
-      ...options.performance
-    });
-    
-    // Phase 2: Initialize database optimizer
-    this.databaseOptimizer = new DatabaseOptimizer({
-      maxConnections: 10,
-      minConnections: 2,
-      enableQueryCache: true,
-      slowQueryThreshold: 1000,
-      enableIndexSuggestions: true,
-      ...options.database
-    });
-    
-    // Phase 3: Initialize real-time optimizer
-    this.realTimeOptimizer = new RealTimeOptimizer({
-      maxConnections: 100,
-      enableCompression: true,
-      enableBatching: true,
-      enableFallback: true,
-      ...options.realTime
-    });
+    // Phase 1: Initialize optimization modules (only if not disabled)
+    if (!options.disableOptimizations) {
+      this.memoryManager = new MemoryManager({
+        heapThreshold: 0.8,
+        adaptiveSampling: true,
+        leakDetection: true,
+        ...options.memory
+      });
+      
+      this.performanceOptimizer = new PerformanceOptimizer({
+        enableCache: true,
+        batchSize: 100,
+        slowQueryThreshold: 1000,
+        ...options.performance
+      });
+      
+      // Phase 2: Initialize database optimizer
+      this.databaseOptimizer = new DatabaseOptimizer({
+        maxConnections: 10,
+        minConnections: 2,
+        enableQueryCache: true,
+        slowQueryThreshold: 1000,
+        enableIndexSuggestions: true,
+        ...options.database
+      });
+      
+      // Phase 3: Initialize real-time optimizer
+      this.realTimeOptimizer = new RealTimeOptimizer({
+        maxConnections: 100,
+        enableCompression: true,
+        enableBatching: true,
+        enableFallback: true,
+        ...options.realTime
+      });
 
-    // Phase 4: Initialize advanced analytics
-    this.advancedAnalytics = new AdvancedAnalytics({
-      enableML: true,
-      enableAnomalyDetection: true,
-      enableBusinessMetrics: true,
-      enableTrendAnalysis: true,
-      ...options.advancedAnalytics
-    });
+      // Phase 4: Initialize advanced analytics
+      this.advancedAnalytics = new AdvancedAnalytics({
+        enableML: true,
+        enableAnomalyDetection: true,
+        enableBusinessMetrics: true,
+        enableTrendAnalysis: true,
+        ...options.advancedAnalytics
+      });
 
-    // Phase 5: Initialize security optimizer
-    this.securityOptimizer = new SecurityOptimizer({
-      enableRateLimit: true,
-      enableAuth: true,
-      enableSecurityMonitoring: true,
-      enableIPBlocking: true,
-      enableDataSanitization: true,
-      enableDDoSProtection: true,
-      ...options.security
-    });
+      // Phase 5: Initialize security optimizer
+      this.securityOptimizer = new SecurityOptimizer({
+        enableRateLimit: true,
+        enableAuth: true,
+        enableSecurityMonitoring: true,
+        enableIPBlocking: true,
+        enableDataSanitization: true,
+        enableDDoSProtection: true,
+        ...options.security
+      });
+    } else {
+      console.log('🔍 [Monitoring] Optimizations disabled in constructor');
+      this.memoryManager = null;
+      this.performanceOptimizer = null;
+      this.databaseOptimizer = null;
+      this.realTimeOptimizer = null;
+      this.advancedAnalytics = null;
+      this.securityOptimizer = null;
+    }
   }
 
   /**
@@ -164,21 +184,37 @@ class MonitoringService {
         this.level = detectedLevel;
       }
       
+      console.log('🔍 [Monitoring] Configuration level:', this.level);
+      const dbConfig = this.getDatabaseConfig();
+      console.log('🔍 [Monitoring] Database config:', {
+        type: dbConfig.type,
+        database: dbConfig.database,
+        collection: dbConfig.collection,
+        mongooseConnection: dbConfig.mongooseConnection ? 'provided' : 'not provided'
+      });
+      
       // Setup monitoring based on detected level
       await this.setupByLevel(this.level);
       
-      // Initialize optimization modules
-      await this.initializeOptimizations();
-      await this.initializeDatabaseOptimizations();
-      await this.initializeRealTimeOptimizations();
-      await this.initializeAdvancedAnalyticsOptimizations();
-      await this.initializeSecurityOptimizations();
-      
-      // Setup event listeners for optimization modules
-      this.setupOptimizationListeners();
+      // Initialize optimization modules (can be disabled for testing)
+      if (!this.config.disableOptimizations) {
+        await this.initializeOptimizations();
+        await this.initializeDatabaseOptimizations();
+        await this.initializeRealTimeOptimizations();
+        await this.initializeAdvancedAnalyticsOptimizations();
+        await this.initializeSecurityOptimizations();
+        
+        // Setup event listeners for optimization modules
+        this.setupOptimizationListeners();
+      } else {
+        console.log('🔍 [Monitoring] Optimizations disabled for testing');
+      }
       
       // Setup routes
       await this.setupRoutes();
+      
+      // Start console capture for terminal logs
+      consoleCapture.start();
       
       // Ensure React dashboard is built
       this.ensureReactBuild();
@@ -197,6 +233,12 @@ class MonitoringService {
    */
   async initializeOptimizations() {
     try {
+      // Check if optimization modules are disabled
+      if (!this.memoryManager || !this.performanceOptimizer) {
+        console.log('🔍 [Monitoring] Skipping optimization initialization - modules disabled');
+        return;
+      }
+      
       // Initialize memory manager
       await this.memoryManager.initialize();
       
@@ -217,6 +259,12 @@ class MonitoringService {
    */
   async initializeDatabaseOptimizations() {
     try {
+      // Check if database optimizer is disabled
+      if (!this.databaseOptimizer) {
+        console.log('🔍 [Monitoring] Skipping database optimization initialization - module disabled');
+        return;
+      }
+      
       // Initialize database optimizer
       await this.databaseOptimizer.initialize();
       
@@ -234,6 +282,12 @@ class MonitoringService {
    */
   async initializeRealTimeOptimizations() {
     try {
+      // Check if real-time optimizer is disabled
+      if (!this.realTimeOptimizer) {
+        console.log('🔍 [Monitoring] Skipping real-time optimization initialization - module disabled');
+        return;
+      }
+      
       // Initialize real-time optimizer
       await this.realTimeOptimizer.initialize();
       
@@ -251,6 +305,12 @@ class MonitoringService {
    */
   async initializeAdvancedAnalyticsOptimizations() {
     try {
+      // Check if advanced analytics is disabled
+      if (!this.advancedAnalytics) {
+        console.log('🔍 [Monitoring] Skipping advanced analytics initialization - module disabled');
+        return;
+      }
+      
       // Initialize advanced analytics
       await this.advancedAnalytics.initialize();
       
@@ -268,6 +328,12 @@ class MonitoringService {
    */
   async initializeSecurityOptimizations() {
     try {
+      // Check if security optimizer is disabled
+      if (!this.securityOptimizer) {
+        console.log('🔍 [Monitoring] Skipping security optimization initialization - module disabled');
+        return;
+      }
+      
       // Initialize security optimizer
       await this.securityOptimizer.initialize();
       
@@ -284,6 +350,12 @@ class MonitoringService {
    * Setup optimization event listeners
    */
   setupOptimizationListeners() {
+    // Check if optimization modules are disabled
+    if (!this.memoryManager || !this.performanceOptimizer) {
+      console.log('🔍 [Monitoring] Skipping optimization listeners setup - modules disabled');
+      return;
+    }
+    
     // Memory manager events
     this.memoryManager.on('memoryWarning', (warning) => {
       console.warn('🧠 Memory warning:', warning);
@@ -326,6 +398,12 @@ class MonitoringService {
    * Setup database optimization event listeners
    */
   setupDatabaseOptimizationListeners() {
+    // Check if database optimizer is disabled
+    if (!this.databaseOptimizer) {
+      console.log('🔍 [Monitoring] Skipping database optimization listeners setup - module disabled');
+      return;
+    }
+    
     // Database optimizer events
     this.databaseOptimizer.on('queryCached', (data) => {
       // console.log(`💾 Query cached: ${data.queryId}`);
@@ -367,6 +445,12 @@ class MonitoringService {
    * Setup real-time optimization event listeners
    */
   setupRealTimeOptimizationListeners() {
+    // Check if real-time optimizer is disabled
+    if (!this.realTimeOptimizer) {
+      console.log('🔍 [Monitoring] Skipping real-time optimization listeners setup - module disabled');
+      return;
+    }
+    
     // Real-time optimizer events
     this.realTimeOptimizer.on('connectionEstablished', (connection) => {
       // console.log(`🔗 Real-time connection established: ${connection.id}`);
@@ -411,6 +495,12 @@ class MonitoringService {
    * Setup advanced analytics event listeners
    */
   setupAdvancedAnalyticsListeners() {
+    // Check if advanced analytics is disabled
+    if (!this.advancedAnalytics) {
+      console.log('🔍 [Monitoring] Skipping advanced analytics listeners setup - module disabled');
+      return;
+    }
+    
     // Advanced analytics events
     this.advancedAnalytics.on('modelUpdated', (data) => {
       // console.log(`🤖 ML model updated: ${data.metricType}, accuracy: ${(data.accuracy * 100).toFixed(1)}%`);
@@ -446,6 +536,12 @@ class MonitoringService {
    * Setup security event listeners
    */
   setupSecurityListeners() {
+    // Check if security optimizer is disabled
+    if (!this.securityOptimizer) {
+      console.log('🔍 [Monitoring] Skipping security listeners setup - module disabled');
+      return;
+    }
+    
     // Security optimizer events
     this.securityOptimizer.on('requestBlocked', (data) => {
       // console.log(`🚫 Request blocked: ${data.ip} (${data.reason})`);
@@ -494,24 +590,25 @@ class MonitoringService {
    * Detect the appropriate configuration level based on environment
    */
   async detectConfigurationLevel() {
-    // console.log('🔍 Checking environment variables for Level 3...');
-    // console.log(`MONGODB_URL: ${process.env.MONGODB_URL ? 'SET' : 'NOT SET'}`);
-    // console.log(`REDIS_URL: ${process.env.REDIS_URL ? 'SET' : 'NOT SET'}`);
+    console.log('🔍 Checking configuration for Level 3...');
+    console.log(`MONGODB_URL: ${process.env.MONGODB_URL ? 'SET' : 'NOT SET'}`);
+    console.log(`REDIS_URL: ${process.env.REDIS_URL ? 'SET' : 'NOT SET'}`);
+    console.log(`Config database: ${this.config.database ? 'PROVIDED' : 'NOT PROVIDED'}`);
     
     // Check for enterprise-level setup (MongoDB + Redis)
-    if (process.env.MONGODB_URL && process.env.REDIS_URL) {
-      // console.log('✅ Level 3 detected: MongoDB + Redis available');
+    if ((process.env.MONGODB_URL && process.env.REDIS_URL) || this.config.database) {
+      console.log('✅ Level 3 detected: MongoDB + Redis available or database config provided');
       return 'level3';
     }
     
     // Check for persistence setup (file-based)
     if (await this.canWriteFiles()) {
-      // console.log('✅ Level 2 detected: File persistence available');
+      console.log('✅ Level 2 detected: File persistence available');
       return 'level2';
     }
     
     // Fallback to in-memory
-    // console.log('⚠️ Level 1 detected: In-memory fallback');
+    console.log('⚠️ Level 1 detected: In-memory fallback');
     return 'level1';
   }
 
@@ -519,25 +616,29 @@ class MonitoringService {
    * Setup monitoring based on detected level
    */
   async setupByLevel(level) {
-    // console.log('🔧 Setting up monitoring for level:', level);
+    console.log('🔧 Setting up monitoring for level:', level);
     
-    switch (level) {
+    // Convert numeric level to string format
+    const levelString = typeof level === 'number' ? `level${level}` : level;
+    console.log('🔧 Using level string:', levelString);
+    
+    switch (levelString) {
       case 'level3':
-        // console.log('🏢 Calling setupLevel3Enterprise...');
+        console.log('🏢 Calling setupLevel3Enterprise...');
         await this.setupLevel3Enterprise();
         break;
       case 'level2':
-        // console.log('💾 Calling setupLevel2Persistence...');
+        console.log('💾 Calling setupLevel2Persistence...');
         await this.setupLevel2Persistence();
         break;
       case 'level1':
       default:
-        // console.log('🧠 Calling setupLevel1Memory...');
+        console.log('🧠 Calling setupLevel1Memory...');
         await this.setupLevel1Memory();
         break;
     }
     
-    // console.log('✅ Setup completed for level:', level);
+    console.log('✅ Setup completed for level:', levelString);
   }
 
   /**
@@ -547,13 +648,22 @@ class MonitoringService {
     try {
       // console.log('🏢 Setting up Level 3 Enterprise monitoring...');
       
-      // Initialize database connection
-      // console.log('📊 Connecting to MongoDB...');
-      const dbConnected = await monitoringDatabase.connect();
-      // console.log('📊 MongoDB connection result:', dbConnected);
+      // Check if we have an existing Mongoose connection from config
+      const dbConfig = this.getDatabaseConfig();
+      let dbConnected = false;
+      
+      if (dbConfig.mongooseConnection) {
+        // Use existing Mongoose connection
+        dbConnected = monitoringDatabase.setConnection(dbConfig.mongooseConnection);
+        console.log('✅ Using existing Mongoose connection for monitoring');
+      } else {
+        // Try to create new connection
+        console.log('📊 Connecting to MongoDB...');
+        dbConnected = await monitoringDatabase.connect();
+      }
       
       if (!dbConnected) {
-        // console.warn('⚠️ MongoDB connection failed, falling back to Level 2 persistence');
+        console.warn('⚠️ MongoDB connection failed, falling back to Level 2 persistence');
         await this.setupLevel2Persistence();
         return;
       }
@@ -576,9 +686,10 @@ class MonitoringService {
       // console.log(`�� Instance isolation: ${this.config.instanceIsolation ? 'ENABLED' : 'DISABLED'}`);
       
       // Setup persistent log store with MongoDB
-      // console.log('💾 Setting up MongoDB-based log store...');
+      console.log('💾 Setting up MongoDB-based log store...');
+      console.log('🔍 [Level3] Database config being passed:', databaseConfig);
       this.logStore = new LogStore({
-        enablePersistence: this.config.forceMongoDBOnly ? false : true, // Disable file persistence if forceMongoDBOnly is true
+        enablePersistence: false, // Disable file persistence for level 3 (MongoDB only)
         enableDistributed: true,
         redisUrl: process.env.REDIS_URL,
         instanceId: this.instanceId,
@@ -587,8 +698,8 @@ class MonitoringService {
         maxArchiveLogs: 100000,
         flushInterval: 15000,
         enableCompression: true,
-        enableSampling: true,
-        samplingRate: 0.3,
+        enableSampling: false, // Disable sampling for testing
+        samplingRate: 1.0, // 100% capture rate
         // Level 3: Enable cross-instance log sharing
         enableCrossInstanceLogs: this.level === 'level3' && !this.config.instanceIsolation,
         // Force MongoDB-only storage
@@ -599,7 +710,7 @@ class MonitoringService {
       // console.log('✅ LogStore initialized');
       
       // Initialize plugin manager
-      await this.pluginManager.initialize(this.logStore, this.cluster);
+      await this.pluginManager.initializeAll();
       // console.log('✅ Plugin manager initialized');
       
       // Register default plugins
@@ -608,7 +719,7 @@ class MonitoringService {
         responseTimeThreshold: 2000,
         alertCooldown: 300000
       });
-      this.pluginManager.registerPlugin(alertingPlugin);
+      this.pluginManager.register(alertingPlugin);
       
       // Register ML analytics plugin
       const mlAnalyticsPlugin = new MLAnalyticsPlugin({
@@ -617,7 +728,7 @@ class MonitoringService {
         trainingDataSize: 1000,
         updateInterval: 300000
       });
-      this.pluginManager.registerPlugin(mlAnalyticsPlugin);
+      this.pluginManager.register(mlAnalyticsPlugin);
       
       // console.log('✅ Enterprise monitoring cluster initialized');
       // console.log('✅ MongoDB-based log store initialized');
@@ -738,8 +849,10 @@ class MonitoringService {
     if (this.config.database) {
       return {
         type: 'mongodb',
-        url: this.config.database.url || process.env.MONGODB_URL || 'mongodb://localhost:27017',
-        database: this.config.database.database || 'sherlock-monitoring'
+        mongooseConnection: this.config.database.mongooseConnection || null,
+        collection: this.config.database.collection || 'monitoring_logs',
+        database: this.config.database.database || 'sherlock-monitoring',
+        options: this.config.database.options || {}
       };
     }
     
@@ -748,7 +861,23 @@ class MonitoringService {
       return {
         type: 'mongodb',
         url: process.env.MONGODB_URL || 'mongodb://localhost:27017',
-        database: process.env.MONITORING_DATABASE || 'sherlock-monitoring'
+        database: process.env.MONITORING_DATABASE || 'sherlock-monitoring',
+        collection: 'monitoring_logs',
+        options: {
+          enableIndexes: true,
+          enableTTL: true,
+          ttlDays: 30,
+          maxLogsPerCollection: 100000,
+          compression: true,
+          trackPerformance: true,
+          trackErrors: true,
+          trackUserAgents: true,
+          trackIPAddresses: true,
+          batchSize: 100,
+          flushInterval: 15000,
+          archiveOldLogs: true,
+          retentionDays: 90
+        }
       };
     }
     
@@ -757,7 +886,23 @@ class MonitoringService {
     return {
       type: 'mongodb',
       url: process.env.MONGODB_URL || 'mongodb://localhost:27017',
-      database: instanceDb
+      database: instanceDb,
+      collection: 'monitoring_logs',
+      options: {
+        enableIndexes: true,
+        enableTTL: true,
+        ttlDays: 30,
+        maxLogsPerCollection: 100000,
+        compression: true,
+        trackPerformance: true,
+        trackErrors: true,
+        trackUserAgents: true,
+        trackIPAddresses: true,
+        batchSize: 100,
+        flushInterval: 15000,
+        archiveOldLogs: true,
+        retentionDays: 90
+      }
     };
   }
 
@@ -789,10 +934,10 @@ class MonitoringService {
     if (fs.existsSync(dashboardPath)) {
       this.router.use('/', express.static(dashboardPath));
       
-      // Temporarily disable React Router catch-all to avoid path-to-regexp issues
-      // this.router.get('/*', (req, res) => {
-      //   res.sendFile(path.join(dashboardPath, 'index.html'));
-      // });
+      // Enable React Router catch-all for client-side routing
+      this.router.get('/*', (req, res) => {
+        res.sendFile(path.join(dashboardPath, 'index.html'));
+      });
     }
   }
 
@@ -836,6 +981,9 @@ class MonitoringService {
    * Get monitoring middleware
    */
   getMiddleware() {
+    console.log('🔍 [Monitoring] Creating middleware with config:', {
+      excludeApiPatterns: this.config.excludeApiPatterns
+    });
     return monitoringMiddleware(this.logStore, this.config);
   }
 
@@ -847,69 +995,102 @@ class MonitoringService {
   }
 
   /**
+   * Create a monitoring service instance
+   * This is useful when you want to manage the service manually
+   */
+  static async create(options = {}) {
+    const monitoringService = new MonitoringService(options);
+    await monitoringService.initialize();
+    return monitoringService;
+  }
+
+  /**
    * Static method to integrate monitoring into an Express app
+   * @deprecated Use createAndIntegrate() instead for clearer API
    */
   static async integrate(app, options = {}) {
-    // console.log('🔍 Monitoring: integrate method called');
-    const monitoring = new MonitoringService(options);
-    // console.log('🔍 Monitoring: MonitoringService instance created');
-    await monitoring.initialize();
-    // console.log('🔍 Monitoring: initialize method completed');
+    return this.createAndIntegrate(app, options);
+  }
+
+  /**
+   * Create a monitoring service and integrate it into an Express app
+   * This is the recommended way to use the monitoring service
+   */
+  static async createAndIntegrate(app, options = {}) {
+    console.log('🔍 [Monitoring] Creating and integrating monitoring service...');
+    console.log('🔍 [Monitoring] Options:', {
+      projectName: options.projectName,
+      basePath: options.basePath,
+      level: options.level,
+      verbose: options.verbose,
+      instanceIsolation: options.instanceIsolation,
+      database: {
+        collection: options.database?.collection,
+        mongooseConnection: options.database?.mongooseConnection ? 'connected' : 'not provided'
+      }
+    });
     
-    // Add monitoring middleware
-    app.use(monitoring.getMiddleware());
+    // Create the monitoring service instance
+    const monitoringService = new MonitoringService(options);
     
-    // Mount monitoring routes
-    app.use(monitoring.config.basePath, monitoring.getRouter());
+    // Initialize the monitoring service
+    await monitoringService.initialize();
     
-    // Graceful shutdown
+    // Store monitoring service instance in app.locals for route access
+    app.locals.monitoringService = monitoringService;
+    
+    // Add monitoring middleware to the Express app
+    app.use(monitoringService.getMiddleware());
+    
+    // Mount monitoring routes to the Express app
+    app.use(monitoringService.config.basePath, monitoringService.getRouter());
+    
+    // Setup graceful shutdown
     const shutdown = async () => {
-      // console.log('🛑 Shutting down monitoring...');
-      
-      if (monitoring.cluster) {
-        await monitoring.cluster.shutdown();
+      if (monitoringService.cluster) {
+        await monitoringService.cluster.shutdown();
       }
       
-      if (monitoring.logStore) {
-        await monitoring.logStore.shutdown();
+      if (monitoringService.logStore) {
+        await monitoringService.logStore.shutdown();
       }
       
       // Phase 1: Shutdown optimization modules
-      if (monitoring.memoryManager) {
-        await monitoring.memoryManager.shutdown();
+      if (monitoringService.memoryManager) {
+        await monitoringService.memoryManager.shutdown();
       }
       
-      if (monitoring.performanceOptimizer) {
-        await monitoring.performanceOptimizer.shutdown();
+      if (monitoringService.performanceOptimizer) {
+        await monitoringService.performanceOptimizer.shutdown();
       }
       
       // Phase 2: Shutdown database optimization modules
-      if (monitoring.databaseOptimizer) {
-        await monitoring.databaseOptimizer.shutdown();
+      if (monitoringService.databaseOptimizer) {
+        await monitoringService.databaseOptimizer.shutdown();
       }
       
       // Phase 3: Shutdown real-time optimization modules
-      if (monitoring.realTimeOptimizer) {
-        await monitoring.realTimeOptimizer.shutdown();
+      if (monitoringService.realTimeOptimizer) {
+        await monitoringService.realTimeOptimizer.shutdown();
       }
       
       // Phase 4: Shutdown advanced analytics modules
-      if (monitoring.advancedAnalytics) {
-        await monitoring.advancedAnalytics.shutdown();
+      if (monitoringService.advancedAnalytics) {
+        await monitoringService.advancedAnalytics.shutdown();
       }
       
       // Phase 5: Shutdown security modules
-      if (monitoring.securityOptimizer) {
-        await monitoring.securityOptimizer.shutdown();
+      if (monitoringService.securityOptimizer) {
+        await monitoringService.securityOptimizer.shutdown();
       }
       
-      await monitoring.logServerEvent('shutdown');
+      await monitoringService.logServerEvent('shutdown');
     };
     
     process.on('SIGTERM', shutdown);
     process.on('SIGINT', shutdown);
     
-    return monitoring;
+    return monitoringService;
   }
 
   /**
